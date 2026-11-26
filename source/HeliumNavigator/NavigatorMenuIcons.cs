@@ -6,9 +6,10 @@ namespace HeliumNavigator
 {
     internal static class NavigatorMenuIcons
     {
-        internal static void Set(FrameworkElement owner, MenuItem item, string key)
+        internal static void Set(FrameworkElement owner, MenuItem item, string key, NavigatorMenuTiming timing = null)
         {
-            item.Icon = Create(owner.TryFindResource(key));
+            using (NavigatorMenuTiming.Measure(timing, NavigatorMenuTiming.Phase.Icons))
+                item.Icon = Create(owner.TryFindResource(key));
         }
 
         internal static FrameworkElement Create(object resource)

@@ -15,6 +15,7 @@
     <Compile Include="../source/HeliumNavigator/NavigatorGameTitle.cs"/>
     <Compile Include="../source/HeliumNavigator/NavigatorGridAnchor.cs"/>
     <Compile Include="../source/HeliumNavigator/NavigatorMenuIcons.cs"/>
+    <Compile Include="../source/HeliumNavigator/NavigatorMenuTiming.cs"/>
     <Compile Include="../source/HeliumNavigator/NavigatorPluginMenu.cs"/>
     <Compile Include="../source/HeliumNavigator/NavigatorOrganization.cs"/>
     <Compile Include="../source/HeliumNavigator/NavigatorNativeOrganization.cs"/>

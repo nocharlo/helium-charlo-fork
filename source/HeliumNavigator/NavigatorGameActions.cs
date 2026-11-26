@@ -47,12 +47,15 @@ namespace HeliumNavigator
         private static bool IsSupported(GameAction action) =>
             action != null && Enum.IsDefined(typeof(GameActionType), action.Type);
 
-        internal List<MenuItem> CreateAuxiliaryActionItems(Game game, Action<Exception> report)
+        internal List<MenuItem> CreateAuxiliaryActionItems(Game game, Action<Exception> report,
+            NavigatorMenuTiming timing = null)
         {
             var items = new List<MenuItem>();
             if (startAction == null || game?.GameActions == null) return items;
             var gameId = game.Id;
-            var offered = game.GameActions.Select(action => action?.GetCopy()).ToArray();
+            GameAction[] offered;
+            using (NavigatorMenuTiming.Measure(timing, NavigatorMenuTiming.Phase.NativeActions))
+                offered = game.GameActions.Select(action => action?.GetCopy()).ToArray();
             for (var index = 0; index < offered.Length; index++) {
                 var action = offered[index];
                 if (!IsSupported(action) || action.IsPlayAction) continue;

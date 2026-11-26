@@ -311,8 +311,11 @@ namespace HeliumNavigator
             list.ContextMenu = menu;
 
             GameRow menuRow = null;
-            menu.Opened += (s, e) => SetContextTarget(menuRow);
-            menu.Closed += (s, e) => { menuRow = null; SetContextTarget(null); };
+            var timing = NavigatorMenuTiming.Requested()
+                ? new NavigatorMenuTiming(message => LogManager.GetLogger().Info(message)) : null;
+            menu.Opened += (s, e) => { SetContextTarget(menuRow); timing?.Opened(); };
+            menu.Closed += (s, e) => { menuRow = null; SetContextTarget(null); timing?.Cancel(); };
+            if (timing != null) list.Unloaded += (s, e) => timing.Cancel();
             Guid target = Guid.Empty;
             var offered = NavigatorLaunchAction.Unavailable;
             bool setFavorite = false, setHidden = false;
@@ -339,39 +342,49 @@ namespace HeliumNavigator
                 ApplyGameMetadataChange(id, () => gameActions.SetHidden(id, setHidden));
             });
             list.ContextMenuOpening += (s, e) => {
+                timing?.Begin();
                 sidebarClickTimer.Stop();
                 // Keyboard invocation uses the selected occurrence even when the pointer is over another row.
-                var row = e.CursorLeft < 0 || e.CursorTop < 0 ? list.SelectedItem as GameRow
-                    : RowUnderPointer(Mouse.DirectlyOver as DependencyObject)?.DataContext as GameRow;
+                GameRow row;
+                using (NavigatorMenuTiming.Measure(timing, NavigatorMenuTiming.Phase.Target))
+                    row = e.CursorLeft < 0 || e.CursorTop < 0 ? list.SelectedItem as GameRow
+                        : RowUnderPointer(Mouse.DirectlyOver as DependencyObject)?.DataContext as GameRow;
                 if (row == null) {
+                    timing?.Cancel();
                     e.Handled = true;
                     return;
                 }
                 menuRow = row;
                 target = row.Id;
-                offered = gameActions.LaunchAction(target);
+                using (NavigatorMenuTiming.Measure(timing, NavigatorMenuTiming.Phase.NativeActions))
+                    offered = gameActions.LaunchAction(target);
                 var gameId = target;
-                var game = database.Games.Get(gameId);
-                launch.Header = NavigatorGameActions.LaunchHeader(game, offered);
+                Game game;
+                using (NavigatorMenuTiming.Measure(timing, NavigatorMenuTiming.Phase.Metadata))
+                    game = database.Games.Get(gameId);
+                using (NavigatorMenuTiming.Measure(timing, NavigatorMenuTiming.Phase.NativeActions))
+                    launch.Header = NavigatorGameActions.LaunchHeader(game, offered);
                 launch.IsEnabled = offered != NavigatorLaunchAction.Unavailable;
-                NavigatorMenuIcons.Set(this, launch, offered == NavigatorLaunchAction.Install ? "InstallIcon" : "PlayIcon");
+                NavigatorMenuIcons.Set(this, launch, offered == NavigatorLaunchAction.Install ? "InstallIcon" : "PlayIcon", timing);
                 foreach (var item in auxiliaryActions) menu.Items.Remove(item);
                 auxiliaryActions = gameActions.CreateAuxiliaryActionItems(game,
-                    error => LogManager.GetLogger().Warn("Navigator game action error: " + error.GetType().Name));
+                    error => LogManager.GetLogger().Warn("Navigator game action error: " + error.GetType().Name), timing);
                 var auxiliaryIndex = menu.Items.IndexOf(auxiliarySeparator);
                 foreach (var item in auxiliaryActions) menu.Items.Insert(auxiliaryIndex++, item);
                 auxiliarySeparator.Visibility = auxiliaryActions.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-                PopulateGameLinks(links, game);
+                PopulateGameLinks(links, game, timing);
                 foreach (var action in nativeActions) {
-                    var command = NativeGameCommand(action.Name);
-                    action.Item.Visibility = game != null && command != null && action.Available(game)
-                        ? Visibility.Visible : Visibility.Collapsed;
-                    action.Item.IsEnabled = action.Item.Visibility == Visibility.Visible && command.CanExecute(game);
+                    using (NavigatorMenuTiming.Measure(timing, NavigatorMenuTiming.Phase.NativeActions)) {
+                        var command = NativeGameCommand(action.Name);
+                        action.Item.Visibility = game != null && command != null && action.Available(game)
+                            ? Visibility.Visible : Visibility.Collapsed;
+                        action.Item.IsEnabled = action.Item.Visibility == Visibility.Visible && command.CanExecute(game);
+                    }
                     if (action.Item.Visibility == Visibility.Visible)
-                        NavigatorMenuIcons.Set(this, action.Item, action.Icon);
+                        NavigatorMenuIcons.Set(this, action.Item, action.Icon, timing);
                 }
                 NavigatorPluginMenu.Populate(extensions, this, game, () => api.Addons.Plugins,
-                    database.Games.Get, error => LogManager.GetLogger().Warn("Navigator extension menu error: " + error.GetType().Name));
+                    database.Games.Get, error => LogManager.GetLogger().Warn("Navigator extension menu error: " + error.GetType().Name), timing);
                 extensionsSeparator.Visibility = extensions.Visibility;
                 filesSeparator.Visibility = links.Visibility == Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
                 manageSeparator.Visibility = nativeActions.Take(4).Any(action => action.Item.Visibility == Visibility.Visible)
@@ -382,13 +395,13 @@ namespace HeliumNavigator
                 setHidden = game?.Hidden != true;
                 favorite.Header = setFavorite ? "Add to Favorites" : "Remove from Favorites";
                 hidden.Header = setHidden ? "Hide this game" : "Unhide this game";
-                NavigatorMenuIcons.Set(this, favorite, setFavorite ? "AddFavoritesIcon" : "RemoveFavoritesIcon");
-                NavigatorMenuIcons.Set(this, hidden, setHidden ? "HideIcon" : "UnHideIcon");
-                NavigatorMenuIcons.Set(this, edit, "EditGameIcon");
+                NavigatorMenuIcons.Set(this, favorite, setFavorite ? "AddFavoritesIcon" : "RemoveFavoritesIcon", timing);
+                NavigatorMenuIcons.Set(this, hidden, setHidden ? "HideIcon" : "UnHideIcon", timing);
+                NavigatorMenuIcons.Set(this, edit, "EditGameIcon", timing);
                 favorite.IsEnabled = hidden.IsEnabled = game != null;
                 var categoryIds = new HashSet<Guid>(game?.CategoryIds ?? Enumerable.Empty<Guid>());
                 categories.Items.Clear();
-                foreach (var category in database.Categories.OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase)) {
+                foreach (var category in NavigatorMenuTiming.ReadMetadata(database.Categories.OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase), timing)) {
                     var id = category.Id;
                     AddMetadataChoice(categories, category.Name, categoryIds.Contains(id), gameId,
                         () => gameActions.ToggleCategory(gameId, database.Categories.Get(id)));
@@ -401,12 +414,13 @@ namespace HeliumNavigator
                 var statusId = game?.CompletionStatusId;
                 AddMetadataChoice(completion, "None", statusId == Guid.Empty, gameId,
                     () => gameActions.SetCompletionStatus(gameId, Guid.Empty, null));
-                foreach (var item in database.CompletionStatuses.OrderBy(status => status.Name, StringComparer.CurrentCultureIgnoreCase)) {
+                foreach (var item in NavigatorMenuTiming.ReadMetadata(database.CompletionStatuses.OrderBy(status => status.Name, StringComparer.CurrentCultureIgnoreCase), timing)) {
                     var id = item.Id;
                     if (id == Guid.Empty) continue;
                     AddMetadataChoice(completion, item.Name, statusId == id, gameId,
                         () => gameActions.SetCompletionStatus(gameId, id, database.CompletionStatuses.Get(id)));
                 }
+                timing?.Prepared();
             };
             list.PreviewKeyDown += (s, e) => {
                 if (Keyboard.Modifiers == ModifierKeys.None && HandleNavigatorArrow(e.Key)) {
@@ -444,7 +458,7 @@ namespace HeliumNavigator
             !string.IsNullOrWhiteSpace(game.Manual) &&
             NavigatorGameActions.HasExistingManual(api.ExpandGameVariables(game, game.Manual));
 
-        private void PopulateGameLinks(MenuItem menu, Game game)
+        private void PopulateGameLinks(MenuItem menu, Game game, NavigatorMenuTiming timing)
         {
             menu.Items.Clear();
             if (game != null && game.Links != null) {
@@ -466,7 +480,7 @@ namespace HeliumNavigator
                 }
             }
             menu.Visibility = menu.Items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-            if (menu.Items.Count > 0) NavigatorMenuIcons.Set(this, menu, "LinksIcon");
+            if (menu.Items.Count > 0) NavigatorMenuIcons.Set(this, menu, "LinksIcon", timing);
         }
         private bool HandleNavigatorArrow(Key key)
         {

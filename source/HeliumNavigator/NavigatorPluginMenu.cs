@@ -11,16 +11,19 @@ namespace HeliumNavigator
     internal static class NavigatorPluginMenu
     {
         internal static void Populate(MenuItem menu, FrameworkElement owner, Game game,
-            Func<IEnumerable<Plugin>> loadedPlugins, Func<Guid, Game> findGame, Action<Exception> report)
+            Func<IEnumerable<Plugin>> loadedPlugins, Func<Guid, Game> findGame, Action<Exception> report,
+            NavigatorMenuTiming timing = null)
         {
             menu.Items.Clear();
             if (game != null) {
                 foreach (var plugin in loadedPlugins()) {
                     if (plugin == null) continue;
                     try {
-                        var items = plugin.GetGameMenuItems(new GetGameMenuItemsArgs {
-                            Games = new List<Game> { game }
-                        })?.ToArray();
+                        GameMenuItem[] items;
+                        using (NavigatorMenuTiming.Measure(timing, NavigatorMenuTiming.Phase.ExtensionActions))
+                            items = plugin.GetGameMenuItems(new GetGameMenuItemsArgs {
+                                Games = new List<Game> { game }
+                            })?.ToArray();
                         if (items == null) continue;
                         var labels = new HashSet<string>(StringComparer.CurrentCultureIgnoreCase);
                         foreach (var item in items) {
@@ -35,7 +38,7 @@ namespace HeliumNavigator
                             }
                             if (!labels.Add(string.Join("|", section) + "|" + item.Description)) continue;
                             var entry = new MenuItem { Header = Label(item.Description), IsEnabled = item.Action != null };
-                            if (!string.IsNullOrWhiteSpace(item.Icon)) NavigatorMenuIcons.Set(owner, entry, item.Icon);
+                            if (!string.IsNullOrWhiteSpace(item.Icon)) NavigatorMenuIcons.Set(owner, entry, item.Icon, timing);
                             var id = game.Id;
                             entry.Click += (s, e) => {
                                 try {
