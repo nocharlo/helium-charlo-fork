@@ -17,9 +17,12 @@ source_manifest = (root / 'source/HeliumNavigator/extension.yaml').read_text()
 theme_manifest = (root / 'theme/theme.yaml').read_text()
 version = re.search(r'(?m)^Version:\s*(\S+)', source_manifest).group(1)
 assert re.search(r'(?m)^Version:\s*(\S+)', theme_manifest).group(1) == version
-assembly_version = ".".join((version.split(".") + ["0"] * 4)[:4])
-assert f'AssemblyVersion("{assembly_version}")' in (root / 'source/HeliumNavigator/Plugin.cs').read_text()
-assert f'AssemblyFileVersion("{assembly_version}")' in (root / 'source/HeliumNavigator/Plugin.cs').read_text()
+file_version = ".".join((version.split(".") + ["0"] * 4)[:4])
+plugin_source = (root / 'source/HeliumNavigator/Plugin.cs').read_text()
+# v0.3.5 preserves the existing CLR identity while the file and manifests carry the release version.
+identity_version = '0.3.4.0' if version == '0.3.5' else file_version
+assert f'AssemblyVersion("{identity_version}")' in plugin_source
+assert f'AssemblyFileVersion("{file_version}")' in plugin_source
 assert f'Name: Helium Navigator v{version}' in source_manifest
 assert f'Name: Helium (charlo fork) v{version}' in theme_manifest
 

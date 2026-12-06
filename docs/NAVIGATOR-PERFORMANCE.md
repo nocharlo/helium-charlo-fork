@@ -39,7 +39,8 @@ Compare sparse fixtures separately from libraries with extensive metadata, artwo
 - M5 (`d8463e4`): the current Grid view, list part and native command bridge share lookup paths. The static package check verifies part names, expected XAML element types and native command bindings. No template parts are cached across view replacements.
 - M6 (`a9a49d9`): the management separator uses explicit menu item membership. Composition remains in the control because the available timing samples do not justify an optimization or a separate owner for live menu state.
 - M7: .NET SDK 10.0.401 ran the .NET analyzers against the unchanged net462/C# 7.3 target using temporary CA1502 and CA1851 warning settings. CA1502 flagged Refresh (56), ConfigureGameActions (50), HandleNavigatorArrow (37) and NativeSelectionChanged (30). CA1851 emitted no findings in this probe. Normal builds retain the existing analyzer configuration.
-- Next: verify the paired release artifacts and run portable smoke and comparison against the candidate DLL.
+- Candidate version metadata follows the two manifests and DLL file version. The CLR assembly identity remains HeliumCharlo, version 0.3.4.0, as required by the consolidation scope.
+- Runtime follow-up: with desktop control available, use the existing 10,000-game fixture to run the paired comparison and candidate smoke checks. Then remove the synthetic records through the fixture's Playnite command and restore the previous portable build and fixture script using their backups.
 
 ### M1 reference measurements
 
