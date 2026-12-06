@@ -2,6 +2,11 @@
 
 A history of changes to Helium (charlo fork), from the original Navigator prototype to the current release.
 
+## v0.3.5 — Navigator Consolidation (unreleased)
+
+- Recent Activity groups update as games cross the seven-day boundary or the local calendar moves into another month or year.
+- Simplified Navigator grouping, settings rollback, refresh and native theme integration. Existing setting values, layout and game actions are preserved.
+
 ## v0.3.4 — Navigator Refinements
 
 - **Completion Status Indicators** add an optional color accent beside a game. Enable individual statuses in **Appearance → Customize indicators…** and choose from eight named colors or pick a custom color. Blue is the initial and reset color. Resetting colors preserves status visibility choices. The editor is available only while the feature is enabled. [#13](https://github.com/nocharlo/helium-charlo-fork/issues/13)

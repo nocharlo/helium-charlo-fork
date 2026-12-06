@@ -34,8 +34,12 @@ Compare sparse fixtures separately from libraries with extensive metadata, artwo
 
 - M0 baseline: `8488b4e`. M1 development probe: `4072809`.
 - M2: `c224162` removes the hidden grouping selector, shares the settings copy implementation, and moves filter/group tests onto production inputs. Six C# suites and both Python suites passed.
-- M3: native sequence drives refresh; membership is still classified in diagnostics. Recent Activity and Last Played use the existing refresh tick to observe time boundaries. Focused cases cover the inclusive seven-day limit, year rollover and future timestamps. Six C# suites and both Python suites passed.
-- Next: finish presentation/host/menu changes and repeat the portable comparison with the existing synthetic fixture.
+- M3 (`fe1edff`): native sequence drives refresh; membership is still classified in diagnostics. Recent Activity and Last Played use the existing refresh tick to observe time boundaries. Focused cases cover the inclusive seven-day limit, year rollover and future timestamps. Six C# suites and both Python suites passed.
+- M4 (`f3cca9b`): WPF rows take ownership of projected data. Incremental comparison no longer reconstructs a projected object for each existing occurrence. The view retains one additional object header and reference per occurrence versus the old flattened row; total retained memory was not profiled.
+- M5 (`d8463e4`): the current Grid view, list part and native command bridge share lookup paths. The static package check verifies part names, expected XAML element types and native command bindings. No template parts are cached across view replacements.
+- M6 (`a9a49d9`): the management separator uses explicit menu item membership. Composition remains in the control because the available timing samples do not justify an optimization or a separate owner for live menu state.
+- M7: .NET SDK 10.0.401 ran the .NET analyzers against the unchanged net462/C# 7.3 target using temporary CA1502 and CA1851 warning settings. CA1502 flagged Refresh (56), ConfigureGameActions (50), HandleNavigatorArrow (37) and NativeSelectionChanged (30). CA1851 emitted no findings in this probe. Normal builds retain the existing analyzer configuration.
+- Next: verify the paired release artifacts and run portable smoke and comparison against the candidate DLL.
 
 ### M1 reference measurements
 
