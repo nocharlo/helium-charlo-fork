@@ -142,22 +142,12 @@ namespace HeliumNavigator
                 errors.Add("Sidebar width must be between 180 and 380 pixels.");
             return errors.Count == 0;
         }
-        private Preferences Copy() => new Preferences { Width = Width, Collapsed = Collapsed, Grouping = Grouping,
-            SortMode = SortMode, SortDescending = SortDescending, ApplySortGroupToPlaynite = ApplySortGroupToPlaynite,
-            VisibleGroupingModes = VisibleGroupingModes == null ? null : new List<int>(VisibleGroupingModes),
-            VisibleSortingModes = VisibleSortingModes == null ? null : new List<int>(VisibleSortingModes),
-            FilterWorkspace = FilterWorkspace?.ConvertAll(group => group?.Copy()),
-            FilterPopupWidth = FilterPopupWidth, FilterPopupHeight = FilterPopupHeight,
-            FilterPopupX = FilterPopupX, FilterPopupY = FilterPopupY,
-            VisibleGroupingModesSpecified = VisibleGroupingModesSpecified, VisibleSortingModesSpecified = VisibleSortingModesSpecified,
-            LayoutMode = LayoutMode, DimUninstalledGameIcons = DimUninstalledGameIcons,
-            ShowCompletionStatusIndicators = ShowCompletionStatusIndicators,
-            CompletionStatusIndicatorColors = CompletionStatusIndicators.Normalize(CompletionStatusIndicatorColors),
-            SteamMode = SteamMode, OpenFromGridCover = OpenFromGridCover,
-            SidebarClickAction = SidebarClickAction, GridCoverClickAction = GridCoverClickAction,
-            PreserveGridScroll = PreserveGridScroll, AutomaticallyRevealSelectedGame = AutomaticallyRevealSelectedGame,
-            RecentActivityGroupingStyle = RecentActivityGroupingStyle,
-            RecentActivityGroupingStyleSpecified = RecentActivityGroupingStyleSpecified };
+        private Preferences Copy()
+        {
+            var snapshot = new Preferences();
+            snapshot.Assign(this);
+            return snapshot;
+        }
         private void Assign(Preferences value)
         {
             Width = value.Width; Collapsed = value.Collapsed; Grouping = value.Grouping;

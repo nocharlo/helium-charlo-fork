@@ -32,26 +32,33 @@ internal static class NavigatorFilterComposerTests
         Check(copy.UseAndFilteringStyle && copy.Name == "kept" && copy.Favorite, "scalar copy");
         Check(NavigatorFilterComposer.Same(original, NavigatorFilterComposer.Copy(original)), "same external state");
         Check(!NavigatorFilterComposer.Same(original, copy), "external value change detected");
-        var changed = NavigatorFilterComposer.ToggleId(original, NavigatorFilterField.Genre, missing);
+        var groups = FilterWorkspaceCatalog.Groups;
+        var fields = groups.SelectMany(group => group.Fields).ToDictionary(field => field.Id);
+        var genreField = fields["Genre"];
+        var changed = NavigatorFilterComposer.Copy(original);
+        genreField.SetChoice(changed, missing, true);
         Check(changed.Genre.Ids.Count == 2 && changed.Genre.Text == "extra", "multiple selection and text");
         Check(changed.Platform.Ids[0] == platform && changed.Name == "kept" && changed.UseAndFilteringStyle, "unrelated filters preserved");
         Check(original.Genre.Ids.Count == 1, "original unchanged");
-        foreach (NavigatorFilterField field in Enum.GetValues(typeof(NavigatorFilterField))) {
-            var fieldChanged = NavigatorFilterComposer.ToggleId(original, field, missing);
-            Check(NavigatorFilterComposer.IdField(fieldChanged, field).Ids.Contains(missing), "field toggle " + field);
-            Check(NavigatorFilterComposer.IdField(original, field)?.Ids?.Contains(missing) != true, "field original " + field);
+        foreach (NavigatorFilterField nativeField in Enum.GetValues(typeof(NavigatorFilterField))) {
+            var field = fields[nativeField.ToString()];
+            var fieldChanged = NavigatorFilterComposer.Copy(original);
+            field.SetChoice(fieldChanged, missing, true);
+            Check(field.Selected(fieldChanged).Contains(missing), "field set " + field.Id);
+            Check(!field.Selected(original).Contains(missing), "field original " + field.Id);
         }
         var temporary = NavigatorFilterComposer.TemporaryPreset(original);
         Check(temporary.Id == Guid.Empty && temporary.SortingOrder == null &&
               temporary.SortingOrderDirection == null && temporary.GroupingOrder == null, "unsaved preset leaves view options alone");
         temporary.Settings.Genre.Ids.Clear();
         Check(original.Genre.Ids.Count == 1, "temporary preset independent");
-        changed = NavigatorFilterComposer.ToggleId(changed, NavigatorFilterField.Genre, missing);
+        genreField.SetChoice(changed, missing, false);
         Check(changed.Genre.Ids.Count == 1 && changed.Genre.Ids[0] == genre, "remove selected value");
         var ready = new ReadyToPlayState();
         var installed = ready.Toggle(original);
         Check(installed.IsInstalled && !installed.IsUnInstalled && installed.Favorite, "ready applies globally");
-        var externallyEdited = NavigatorFilterComposer.ToggleId(installed, NavigatorFilterField.Category, missing);
+        var externallyEdited = NavigatorFilterComposer.Copy(installed);
+        fields["Category"].SetChoice(externallyEdited, missing, true);
         var restored = ready.Toggle(externallyEdited);
         Check(!restored.IsInstalled && restored.IsUnInstalled && restored.Category.Ids.Contains(missing), "ready restores only installation");
         var next = ready.Toggle(original);
@@ -60,10 +67,8 @@ internal static class NavigatorFilterComposerTests
         var externallyInstalled = NavigatorFilterComposer.Installation(original, true, false);
         Check(!new ReadyToPlayState().OwnsRestriction, "no restriction owned initially");
         Check(new ReadyToPlayState().Toggle(externallyInstalled).IsInstalled, "external installed filter preserved");
-        var cleared = NavigatorFilterComposer.Clear(original);
-        Check(cleared.UseAndFilteringStyle && !cleared.Favorite && !NavigatorFilterComposer.HasActiveFilters(cleared), "clear keeps AND/OR");
-        Check(!NavigatorFilterComposer.Same(original, cleared), "clear refresh detected");
-        var sectionCleared = NavigatorFilterComposer.ClearSection(original, NavigatorFilterField.Genre);
+        var sectionCleared = NavigatorFilterComposer.Copy(original);
+        genreField.Clear(sectionCleared);
         Check(sectionCleared.Genre.Ids == null && sectionCleared.Genre.Text == "extra" &&
               sectionCleared.Platform.Ids[0] == platform && sectionCleared.Favorite && sectionCleared.UseAndFilteringStyle,
               "clear section preserves text, other categories and AND style");
@@ -73,8 +78,7 @@ internal static class NavigatorFilterComposerTests
               managedCleared.Name == null && managedCleared.LastActivity == null &&
               managedCleared.ReleaseYear == null && managedCleared.Hidden && managedCleared.UseAndFilteringStyle,
               "clear managed includes new fields but preserves unmanaged native metadata text, Hidden and AND style");
-        var groups = FilterWorkspaceCatalog.Groups;
-        var fields = groups.SelectMany(group => group.Fields).ToDictionary(field => field.Id);
+        Check(!NavigatorFilterComposer.Same(original, managedCleared), "clear refresh detected");
         Check(groups.Select(group => group.Id).SequenceEqual(new[] { "ownership", "classification", "identity", "activity", "ratings" }) &&
             groups.Select(group => group.Fields.Length).SequenceEqual(new[] { 7, 7, 5, 5, 3 }) &&
             fields.Count == 27 && !fields.ContainsKey("release-date"), "27 native fields in the expected five groups");
@@ -93,12 +97,8 @@ internal static class NavigatorFilterComposerTests
         Check(FilterWorkspaceCatalog.Matches("Genre", "Role Playing", "genre") &&
             FilterWorkspaceCatalog.Matches("Genre", "Role Playing", "playing") &&
             !FilterWorkspaceCatalog.Matches("Genre", "Role Playing", "absent"), "Search recognizes field and value independently");
-        Check(NavigatorFilterComposer.OptionVisible("Role Playing", "PLAY", false) &&
-              NavigatorFilterComposer.OptionVisible("Selected", "absent", true) &&
-              !NavigatorFilterComposer.OptionVisible("Action", "role", false), "search and selected visibility");
-        Check(!NavigatorFilterComposer.OptionMatches("Selected", "absent") &&
-              NavigatorFilterComposer.OptionVisible("Selected", "absent", true),
-              "Selected option remains visible without hiding empty search feedback");
+        Check(FilterWorkspaceCatalog.Matches("Genre", "Role Playing", "PLAY") &&
+            !FilterWorkspaceCatalog.Matches("Genre", "Action", "role"), "case insensitive option search");
         Check(NavigatorFilterComposer.HasActiveFilters(original), "active state");
         Check(Logic.ToggleRecentGrouping(2, 1) == 4 && Logic.ToggleRecentGrouping(4, 2) == 2 &&
               Logic.ToggleRecentGrouping(4, -1) == 0, "Recent Activity toggle");

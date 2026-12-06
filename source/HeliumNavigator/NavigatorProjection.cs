@@ -14,7 +14,6 @@ namespace HeliumNavigator
         internal string Icon { get; set; }
         internal bool IsInstalled { get; set; }
         internal bool Favorite { get; set; }
-        internal IEnumerable<string> GroupNames { get; set; }
         internal IEnumerable<NavigatorGroupIdentity> Groups { get; set; }
         internal DateTime? LastActivity { get; set; }
         internal ulong Playtime { get; set; }
@@ -161,8 +160,7 @@ namespace HeliumNavigator
                     ? new NavigatorGroupIdentity("year:" + local.Value.Year, local.Value.Year.ToString(CultureInfo.InvariantCulture), false, local.Value.Year)
                     : NavigatorGroupIdentity.Missing("Unknown year") };
             }
-            var groups = (game.Groups ?? Logic.Groups(game.GroupNames)
-                .Select(name => new NavigatorGroupIdentity("name:" + name, name))).Distinct().ToArray();
+            var groups = (game.Groups ?? Enumerable.Empty<NavigatorGroupIdentity>()).Distinct().ToArray();
             return groups.Length == 0 ? new[] { NavigatorGroupIdentity.Missing() } : groups;
         }
 

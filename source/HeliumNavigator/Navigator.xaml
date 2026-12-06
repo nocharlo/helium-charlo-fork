@@ -168,40 +168,6 @@
         </ControlTemplate.Triggers>
       </ControlTemplate></Setter.Value></Setter>
     </Style>
-    <Style x:Key="QuietGroupingStyle" TargetType="ComboBox">
-      <Setter Property="Foreground" Value="{StaticResource SteamTextBrush}"/>
-      <Setter Property="Background" Value="#FF25272C"/>
-      <Setter Property="FontSize" Value="12"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox">
-        <Grid>
-          <ToggleButton x:Name="DropToggle" Focusable="False" ClickMode="Press" BorderBrush="Transparent"
-                        IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
-            <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
-              <Border x:Name="Face" Background="#FF25272C" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="3">
-                <Grid>
-                  <ContentPresenter Content="{Binding SelectionBoxItem, RelativeSource={RelativeSource AncestorType=ComboBox}}"
-                                    ContentTemplate="{Binding SelectionBoxItemTemplate, RelativeSource={RelativeSource AncestorType=ComboBox}}"
-                                    Margin="7,0,25,0" VerticalAlignment="Center"/>
-                  <Viewbox Width="11" Height="11" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0">
-                    <Canvas Width="24" Height="24"><Path Data="M6,9 L12,15 L18,9" Fill="Transparent" Stroke="{StaticResource SteamIconBrush}" StrokeThickness="1.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas>
-                  </Viewbox>
-                </Grid>
-              </Border>
-              <ControlTemplate.Triggers>
-                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Background" Value="#FF343840"/></Trigger>
-                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="#FF667583"/></Trigger>
-              </ControlTemplate.Triggers>
-            </ControlTemplate></ToggleButton.Template>
-          </ToggleButton>
-          <Popup x:Name="PART_Popup" AllowsTransparency="True" Focusable="False" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" StaysOpen="True">
-            <Border Background="#FF25272C" BorderBrush="#FF41454D" BorderThickness="1" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="300">
-              <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer>
-            </Border>
-          </Popup>
-        </Grid>
-        <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="DropToggle" Property="BorderBrush" Value="#FF667583"/></Trigger></ControlTemplate.Triggers>
-      </ControlTemplate></Setter.Value></Setter>
-    </Style>
   </Grid.Resources>
   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="5"/></Grid.ColumnDefinitions>
   <DockPanel x:Name="MainPanel" Grid.Column="0" Margin="3,3,2,3">
@@ -377,7 +343,6 @@
           </StackPanel>
         </Border>
       </Popup>
-      <ComboBox x:Name="Grouping" Visibility="Collapsed"/>
       <TextBlock x:Name="Count" Foreground="{StaticResource SteamMutedBrush}" FontSize="11" Margin="7,0,0,3"/>
     </StackPanel>
     <TextBlock x:Name="Status" DockPanel.Dock="Bottom" Foreground="#FFC5CED8" TextWrapping="Wrap" FontSize="11"/>

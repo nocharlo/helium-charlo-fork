@@ -17,7 +17,6 @@ namespace HeliumNavigator
     {
         internal static bool OptionMatches(string label, string query) =>
             (label ?? "").IndexOf(query ?? "", StringComparison.CurrentCultureIgnoreCase) >= 0;
-        internal static bool OptionVisible(string label, string query, bool selected) => selected || OptionMatches(label, query);
         internal static FilterPresetSettings Copy(FilterPresetSettings source)
         {
             if (source == null) source = new FilterPresetSettings();
@@ -52,13 +51,6 @@ namespace HeliumNavigator
             return next;
         }
 
-        internal static FilterPresetSettings ToggleId(FilterPresetSettings source, NavigatorFilterField field, Guid id)
-        {
-            var next = Copy(source);
-            SetId(next, field, id, IdField(next, field)?.Ids?.Contains(id) != true);
-            return next;
-        }
-
         internal static void SetId(FilterPresetSettings next, NavigatorFilterField field, Guid id, bool selected)
         {
             var current = IdField(next, field) ?? new IdItemFilterItemProperties();
@@ -68,21 +60,11 @@ namespace HeliumNavigator
             SetIdField(next, field, current.Ids.Count == 0 && string.IsNullOrWhiteSpace(current.Text) ? null : current);
         }
 
-        internal static FilterPresetSettings Clear(FilterPresetSettings source) =>
-            new FilterPresetSettings { UseAndFilteringStyle = source?.UseAndFilteringStyle ?? false };
-
         internal static FilterPresetSettings ClearManaged(FilterPresetSettings source)
         {
             var next = Copy(source);
             foreach (var field in FilterWorkspaceCatalog.Groups.SelectMany(group => group.Fields))
                 field.Clear(next);
-            return next;
-        }
-
-        internal static FilterPresetSettings ClearSection(FilterPresetSettings source, NavigatorFilterField field)
-        {
-            var next = Copy(source);
-            ClearIdField(next, field);
             return next;
         }
 

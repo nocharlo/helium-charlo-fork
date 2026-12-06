@@ -32,7 +32,6 @@ namespace HeliumNavigator
         private readonly ListBox list;
         private GameRow contextTargetRow;
         private readonly TextBox search;
-        private readonly ComboBox grouping;
         private readonly Popup sortGroupPopup;
         private readonly Button sortGroupButton;
         private readonly TextBlock sortSummary;
@@ -52,15 +51,9 @@ namespace HeliumNavigator
         private readonly TextBox filterOptionSearch;
         private readonly NavigatorFilterPanel filterPanel;
         private readonly ReadyToPlayState readyState = new ReadyToPlayState();
-        private bool shortcutGroupingChange;
         private volatile bool filterOptionsDirty;
         private int? shortcutGroupingOverride;
         private int previousGrouping;
-        private int SelectedGrouping
-        {
-            get => (grouping.SelectedItem as OrganizationMode)?.Id ?? 0;
-            set => grouping.SelectedItem = NavigatorOrganization.Group(value);
-        }
         private Button reopenButton;
         private readonly DispatcherTimer timer, searchTimer;
         private readonly DispatcherTimer coverClickTimer, sidebarClickTimer;
@@ -126,7 +119,7 @@ namespace HeliumNavigator
             list = (ListBox)root.FindName("Games"); search = (TextBox)root.FindName("Search");
             list.DataContext = prefs;
             list.Tag = groupState;
-            grouping = (ComboBox)root.FindName("Grouping"); count = (TextBlock)root.FindName("Count");
+            count = (TextBlock)root.FindName("Count");
             sortGroupPopup = (Popup)root.FindName("SortGroupPopup");
             sortGroupButton = (Button)root.FindName("SortGroupButton");
             sortSummary = (TextBlock)root.FindName("SortSummary");
@@ -152,9 +145,7 @@ namespace HeliumNavigator
                 (TextBlock)root.FindName("FilterSearchEmpty"),
                 field => field.Choices(api),
                 change => Safe(() => ApplyGlobalFilterChange(change)));
-            grouping.ItemsSource = NavigatorOrganization.Groups;
-            SelectedGrouping = prefs.Grouping;
-            previousGrouping = SelectedGrouping == 4 ? 0 : SelectedGrouping;
+            previousGrouping = NavigatorGrouping == 4 ? 0 : NavigatorGrouping;
             groupState.Mode = EffectiveGrouping;
             timer = new DispatcherTimer(DispatcherPriority.Background, Dispatcher) { Interval = TimeSpan.FromMilliseconds(1500) };
             timer.Tick += (s, e) => { RecomputeLayout(); Refresh(); Safe(RefreshGlobalFilterUi); UpdateSortGroupUi(); };
@@ -174,25 +165,9 @@ namespace HeliumNavigator
                     Safe(() => Navigate(pendingSidebarId, prefs.SidebarClickAction));
             };
             search.TextChanged += (s, e) => { searchTimer.Stop(); searchTimer.Start(); };
-            grouping.SelectionChanged += (s, e) => {
-                if (!(grouping.SelectedItem is OrganizationMode) || updatingSortGroupUi) return;
-                if (shortcutGroupingChange)
-                    shortcutGroupingOverride = Logic.ShortcutGroupingOverride(prefs.Grouping, SelectedGrouping);
-                else { shortcutGroupingOverride = null; prefs.Grouping = SelectedGrouping; }
-                if (SelectedGrouping != 4) previousGrouping = SelectedGrouping;
-                groupState.Mode = EffectiveGrouping;
-                Interlocked.Exchange(ref dirty, 1); Refresh();
-                UpdateShortcutState();
-                UpdateSortGroupUi();
-                if (!shortcutGroupingChange) Save();
-            };
             sortGroupButton.Click += (s, e) => { filtersPopup.IsOpen = false; UpdateSortGroupUi(); sortGroupPopup.IsOpen = !sortGroupPopup.IsOpen; };
-            NavigatorOrganizationControls.ConfigureSelector(groupOptions, mode => {
-                if (updatingSortGroupUi || mode.Id == SelectedGrouping) return;
-                RequestRevealAfterExplicitReorganization();
-                if (prefs.ApplySortGroupToPlaynite) Safe(() => ApplyNativeOrganization(() => library.ApplyGrouping(mode.Id)));
-                SelectedGrouping = mode.Id;
-            });
+            NavigatorOrganizationControls.ConfigureSelector(groupOptions, mode =>
+                ChangeGrouping((NavigatorGroupingMode)mode.Id, GroupingOrigin.Selector));
             NavigatorOrganizationControls.ConfigureSelector(sortOptions, mode => {
                 if (!updatingSortGroupUi && mode.Id != (int)SortMode) SetSortMode(mode.SortPolicy);
             });
@@ -207,11 +182,9 @@ namespace HeliumNavigator
             ((Button)root.FindName("SortDone")).Click += (s, e) => DismissSortGroup();
             sortGroupPopup.PreviewKeyDown += SortGroupPopupPreviewKeyDown;
             homeButton.Click += (sender, args) => Safe(() => ReturnToGrid());
-            recentButton.Click += (sender, args) => Safe(() => {
-                shortcutGroupingChange = true;
-                try { SelectedGrouping = Logic.ToggleRecentGrouping(SelectedGrouping, previousGrouping); }
-                finally { shortcutGroupingChange = false; }
-            });
+            recentButton.Click += (sender, args) => Safe(() =>
+                ChangeGrouping((NavigatorGroupingMode)Logic.ToggleRecentGrouping(NavigatorGrouping, previousGrouping),
+                    GroupingOrigin.RecentShortcut));
             readyButton.Click += (sender, args) => Safe(() => ApplyGlobalFilterChange(state => readyState.Toggle(state)));
             filtersPopup.CustomPopupPlacementCallback = filterPanel.Place;
             filterPanel.EnableWindowGestures(filtersPopup, (Thumb)root.FindName("FilterTitleGrip"),
@@ -1069,7 +1042,7 @@ namespace HeliumNavigator
         {
             updatingSortGroupUi = true;
             try {
-                NavigatorOrganizationControls.Choices(groupOptions, prefs.VisibleGroupingModes, true, SelectedGrouping);
+                NavigatorOrganizationControls.Choices(groupOptions, prefs.VisibleGroupingModes, true, NavigatorGrouping);
                 NavigatorOrganizationControls.Choices(sortOptions, prefs.VisibleSortingModes, false, (int)SortMode);
             } finally { updatingSortGroupUi = false; }
             UpdateSortGroupUi();
@@ -1077,19 +1050,19 @@ namespace HeliumNavigator
         private void UpdateSortGroupUi()
         {
             if (sortSummary == null) return;
-            var recent = SelectedGrouping == 4;
+            var recent = NavigatorGrouping == 4;
             var mode = SortMode;
             var sort = mode == NavigatorSortMode.FollowingPlaynite ? FriendlySort(library.SortOrder) : NavigatorOrganization.Sort((int)mode).Label;
             var direction = mode == NavigatorSortMode.FollowingPlaynite ? library.SortDirection :
                 (prefs.SortDescending ? "Descending" : "Ascending");
             var inherited = mode == NavigatorSortMode.FollowingPlaynite;
             sortSummary.Text = recent && inherited ? "Recent Activity · Newest first" :
-                NavigatorOrganization.Group(SelectedGrouping).Label + " · " + sort + " · " + direction;
+                NavigatorOrganization.Group(NavigatorGrouping).Label + " · " + sort + " · " + direction;
             updatingSortGroupUi = true;
             try {
                 // Hidden active modes stay represented until another mode is explicitly chosen.
-                var group = NavigatorOrganization.Group(SelectedGrouping);
-                if (!groupOptions.IsKeyboardFocusWithin && !groupOptions.Items.Contains(group)) NavigatorOrganizationControls.Choices(groupOptions, prefs.VisibleGroupingModes, true, SelectedGrouping);
+                var group = NavigatorOrganization.Group(NavigatorGrouping);
+                if (!groupOptions.IsKeyboardFocusWithin && !groupOptions.Items.Contains(group)) NavigatorOrganizationControls.Choices(groupOptions, prefs.VisibleGroupingModes, true, NavigatorGrouping);
                 if (!groupOptions.IsKeyboardFocusWithin) groupOptions.SelectedItem = group;
                 if (!sortOptions.IsKeyboardFocusWithin) sortOptions.SelectedItem = NavigatorOrganization.Sort((int)mode);
                 orderSection.Visibility = inherited ? Visibility.Collapsed : Visibility.Visible;
@@ -1097,6 +1070,29 @@ namespace HeliumNavigator
                 orderDescending.IsChecked = prefs.SortDescending;
             } finally { updatingSortGroupUi = false; }
         }
+        private enum GroupingOrigin { Selector, RecentShortcut }
+
+        private void ChangeGrouping(NavigatorGroupingMode mode, GroupingOrigin origin)
+        {
+            var id = (int)mode;
+            if (updatingSortGroupUi || id == NavigatorGrouping) return;
+            if (origin == GroupingOrigin.Selector) {
+                RequestRevealAfterExplicitReorganization();
+                if (prefs.ApplySortGroupToPlaynite) Safe(() => ApplyNativeOrganization(() => library.ApplyGrouping(id)));
+                shortcutGroupingOverride = null;
+                prefs.Grouping = id;
+            } else {
+                shortcutGroupingOverride = Logic.ShortcutGroupingOverride(prefs.Grouping, id);
+            }
+            if (mode != NavigatorGroupingMode.RecentActivity) previousGrouping = id;
+            groupState.Mode = EffectiveGrouping;
+            Interlocked.Exchange(ref dirty, 1);
+            Refresh();
+            UpdateShortcutState();
+            UpdateSortGroupUi();
+            if (origin == GroupingOrigin.Selector) Save();
+        }
+
         private void SetSortMode(NavigatorSortMode mode)
         {
             if (updatingSortGroupUi) return;
@@ -1305,7 +1301,7 @@ namespace HeliumNavigator
         }
         private void UpdateShortcutState()
         {
-            recentButton.Foreground = (Brush)root.Resources[SelectedGrouping == 4 ? "SteamActiveBrush" : "SteamIconBrush"];
+            recentButton.Foreground = (Brush)root.Resources[NavigatorGrouping == 4 ? "SteamActiveBrush" : "SteamIconBrush"];
             homeButton.Foreground = (Brush)root.Resources[active && library.ActiveDesktopView == DesktopView.Grid ? "SteamActiveBrush" : "SteamIconBrush"];
         }
         private void RevealSelected(HashSet<Guid> selected)

@@ -342,7 +342,7 @@ internal static class NavigatorOrganizationTests
             ((SolidColorBrush)brushes[customStatus]).Color == Color.FromRgb(231, 201, 105),
             "Configured built-in and custom statuses use independent colors; invalid and duplicate entries are discarded");
         var game = Game(13);
-        game.GroupNames = new[] { "Synthetic group A", "Synthetic group B" };
+        game.Groups = new[] { "Synthetic group A", "Synthetic group B" }.Select(name => new NavigatorGroupIdentity("name:" + name, name));
         game.CompletionStatus = "Custom";
         game.CompletionStatusId = customStatus;
         var before = Build(new[] { game }, (int)NavigatorGroupPolicy.Category);
@@ -1003,6 +1003,32 @@ internal static class NavigatorOrganizationTests
             Check(prefs.VisibleGroupingModes.Count > 1 && prefs.VisibleSortingModes.Count > 1, "Older file receives catalog visibility defaults");
             Check(prefs.ApplySortGroupToPlaynite, "Older settings default to native organization synchronization");
         }
+        var edited = new Preferences { VisibleGroupingModes = null, RecentActivityGroupingStyleSpecified = true };
+        edited.MigrateNavigation();
+        var originalXamlView = new NavigatorSettingsView { DataContext = edited };
+        edited.VisibleGroupingModes = null;
+        var filter = edited.FilterWorkspace[0];
+        var saved = 0;
+        var changed = 0;
+        edited.Save = () => saved++;
+        edited.Changed += () => changed++;
+        edited.BeginEdit();
+        filter.HiddenFields.Add(filter.FieldOrder[0]);
+        filter.FieldOrder.Clear();
+        edited.VisibleGroupingModes = new List<int> { 1 };
+        edited.RecentActivityGroupingStyleSpecified = false;
+        edited.CancelEdit();
+        Check(edited.VisibleGroupingModes == null && edited.RecentActivityGroupingStyleSpecified &&
+            edited.FilterWorkspace[0].FieldOrder.Count > 0 && edited.FilterWorkspace[0].HiddenFields.Count == 0,
+            "Cancel restores null and specified settings and deep copies nested filter lists");
+        Check(ReferenceEquals(originalXamlView.DataContext, edited) && saved == 0 && changed == 1,
+            "Cancel keeps the bound preferences instance and notifies without saving");
+        edited.BeginEdit();
+        edited.Width = 300;
+        edited.EndEdit();
+        Check(saved == 1 && changed == 2 && edited.Width == 300 &&
+            ReferenceEquals(originalXamlView.DataContext, edited), "Save preserves callbacks and WPF settings identity");
+
         var p = new Preferences { Grouping = 15, SortMode = 8 }; p.MigrateNavigation();
         p.BeginEdit(); p.ApplySortGroupToPlaynite = false; p.CancelEdit();
         Check(p.ApplySortGroupToPlaynite, "Cancel restores native synchronization preference");
@@ -1281,7 +1307,7 @@ internal static class NavigatorOrganizationTests
     private static void Benchmarks()
     {
         foreach (int size in new[] { 200, 1500, 5000, 10000 }) {
-            var games = Enumerable.Range(1, size).Select(i => { var g = Game(i, "Synthetic " + i); g.PlayCount = (ulong)(i % 100); g.GroupNames = new[] { "Group " + i % 50, "Other" }; return g; }).ToArray();
+            var games = Enumerable.Range(1, size).Select(i => { var g = Game(i, "Synthetic " + i); g.PlayCount = (ulong)(i % 100); g.Groups = new[] { "Group " + i % 50, "Other" }.Select(name => new NavigatorGroupIdentity("name:" + name, name)); return g; }).ToArray();
             Build(games, 1, NavigatorSortMode.PlayCount, true); // JIT/warmup, excluded.
             var watch = Stopwatch.StartNew(); var rows = Build(games, 1, NavigatorSortMode.PlayCount, true); watch.Stop();
             var projection = watch.Elapsed.TotalMilliseconds;

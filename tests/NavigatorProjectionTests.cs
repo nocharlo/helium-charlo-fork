@@ -20,9 +20,9 @@ class NavigatorProjectionTests
         var gamma = Guid.Parse("00000000-0000-0000-0000-000000000003");
         var iconCalls = 0;
         var games = new[] {
-            new NavigatorSource { Id = beta, Name = "Item Z", SortingName = "Zeta", Icon = "icon-a", IsInstalled = true, Favorite = true, GroupNames = new[]{"Series B","Series B","Series A"} },
-            new NavigatorSource { Id = alpha, Name = "Café", SortingName = "Alpha", GroupNames = new[]{"Series A"} },
-            new NavigatorSource { Id = gamma, Name = null, SortingName = null, Icon = " ", GroupNames = new string[0] }
+            new NavigatorSource { Id = beta, Name = "Item Z", SortingName = "Zeta", Icon = "icon-a", IsInstalled = true, Favorite = true, Groups = new[]{"Series B","Series B","Series A"}.Select(name => new NavigatorGroupIdentity("name:" + name, name)) },
+            new NavigatorSource { Id = alpha, Name = "Café", SortingName = "Alpha", Groups = new[]{"Series A"}.Select(name => new NavigatorGroupIdentity("name:" + name, name)) },
+            new NavigatorSource { Id = gamma, Name = null, SortingName = null, Icon = " ", Groups = new string[0].Select(name => new NavigatorGroupIdentity("name:" + name, name)) }
         };
         var plain = NavigatorProjection.Build(games, 0, icon => { iconCalls++; return "full/" + icon; });
         Check(plain.Select(row => row.Id).SequenceEqual(new[]{beta,alpha,gamma}), "Preserve native ungrouped order");
@@ -52,8 +52,8 @@ class NavigatorProjectionTests
             "Independent group headings stay sorted while members follow native order");
         Check(grouped.Count(row => row.Id == beta) == 2 && iconCalls == 2, "Duplicate memberships removed; icon resolved once per game");
         var ratingCategories = NavigatorProjection.Build(new[] {
-            new NavigatorSource { Id = alpha, Name = "Unrated item", GroupNames = new[] { "☆" } },
-            new NavigatorSource { Id = beta, Name = "Rated item", GroupNames = new[] { "★★★★★" } }
+            new NavigatorSource { Id = alpha, Name = "Unrated item", Groups = new[] { "☆" }.Select(name => new NavigatorGroupIdentity("name:" + name, name)) },
+            new NavigatorSource { Id = beta, Name = "Rated item", Groups = new[] { "★★★★★" }.Select(name => new NavigatorGroupIdentity("name:" + name, name)) }
         }, 6, icon => icon);
         Check(ratingCategories.Select(row => row.Group).OrderBy(value => value).SequenceEqual(new[] { "☆", "★★★★★" }.OrderBy(value => value)),
             "Native Category grouping preserves custom star categories including unrated");
@@ -142,13 +142,13 @@ class NavigatorProjectionTests
         var sortingClock = new DateTime(2026, 10, 20, 12, 0, 0);
         var sortable = new[] {
             new NavigatorSource { Id = alpha, Name = "Beta", LastActivity = sortingClock.AddDays(-3),
-                Playtime = 0, ReleaseDate = new DateTime(2021, 1, 1), GroupNames = new[]{"Second"} },
+                Playtime = 0, ReleaseDate = new DateTime(2021, 1, 1), Groups = new[]{"Second"}.Select(name => new NavigatorGroupIdentity("name:" + name, name)) },
             new NavigatorSource { Id = beta, Name = "Alpha", LastActivity = sortingClock.AddDays(-1),
-                Playtime = 50, ReleaseDate = new DateTime(2020, 5, 1), GroupNames = new[]{"First","Second"} },
+                Playtime = 50, ReleaseDate = new DateTime(2020, 5, 1), Groups = new[]{"First","Second"}.Select(name => new NavigatorGroupIdentity("name:" + name, name)) },
             new NavigatorSource { Id = gamma, Name = "Gamma", Playtime = 50,
-                GroupNames = new[]{"First"} },
+                Groups = new[]{"First"}.Select(name => new NavigatorGroupIdentity("name:" + name, name)) },
             new NavigatorSource { Id = delta, Name = null, LastActivity = DateTime.MinValue,
-                Playtime = 70, ReleaseDate = DateTime.MinValue, GroupNames = new[]{"First"} }
+                Playtime = 70, ReleaseDate = DateTime.MinValue, Groups = new[]{"First"}.Select(name => new NavigatorGroupIdentity("name:" + name, name)) }
         };
         Guid[] Sorted(NavigatorSortMode mode, bool descending = false) =>
             NavigatorProjection.Build(sortable, 0, icon => icon, sortingClock, mode, descending)
@@ -234,7 +234,7 @@ class NavigatorProjectionTests
         foreach (var size in new[] { 100, 1000, 5000 }) {
             var games = Enumerable.Range(1, size).Select(i => new NavigatorSource {
                 Id = new Guid(i, 0, 0, new byte[8]), Name = "Synthetic " + i,
-                SortingName = "Sort " + (size - i), GroupNames = new[] { "A", "B", "C" }
+                SortingName = "Sort " + (size - i), Groups = new[] { "A", "B", "C" }.Select(name => new NavigatorGroupIdentity("name:" + name, name))
             }).ToArray();
             NavigatorProjection.Build(games, 1, x => x, clock, NavigatorSortMode.Name);
             var times = new double[9]; var allocations = new long[9];
