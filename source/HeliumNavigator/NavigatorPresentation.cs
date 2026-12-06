@@ -9,22 +9,26 @@ namespace HeliumNavigator
 {
     public sealed class GameRow : INotifyPropertyChanged
     {
-        public Guid Id { get; set; }
-        public string Name { get; set; }
-        public string Group { get; set; }
-        public NavigatorGroupIdentity GroupIdentity { get; set; }
-        public string Key { get; set; }
-        public string IconPath { get; set; }
-        public long ActivityTicks { get; set; }
-        public long GroupOrder { get; set; }
-        public ulong? SortValue { get; set; }
-        public string SortText { get; set; }
-        private Guid completionStatusId;
+        internal NavigatorProjectedRow Projection { get; }
+        public GameRow() : this(new NavigatorProjectedRow()) { }
+
+        internal GameRow(NavigatorProjectedRow projection) { Projection = projection; }
+
+        public Guid Id { get => Projection.Id; set => Projection.Id = value; }
+        public string Name { get => Projection.Name; set => Projection.Name = value; }
+        public string Group { get => Projection.Group; set => Projection.Group = value; }
+        public NavigatorGroupIdentity GroupIdentity { get => Projection.GroupIdentity; set => Projection.GroupIdentity = value; }
+        public string Key { get => Projection.Key; set => Projection.Key = value; }
+        public string IconPath { get => Projection.IconPath; set => Projection.IconPath = value; }
+        public long ActivityTicks { get => Projection.ActivityTicks; set => Projection.ActivityTicks = value; }
+        public long GroupOrder { get => Projection.GroupOrder; set => Projection.GroupOrder = value; }
+        public ulong? SortValue { get => Projection.SortValue; set => Projection.SortValue = value; }
+        public string SortText { get => Projection.SortText; set => Projection.SortText = value; }
         public Brush CompletionStatusBrush { get; private set; }
 
         internal bool ApplyCompletionStatus(Guid id, Dictionary<Guid, Brush> brushes)
         {
-            completionStatusId = id;
+            Projection.CompletionStatusId = id;
             brushes.TryGetValue(id, out var brush);
             if (ReferenceEquals(CompletionStatusBrush, brush)) return false;
             CompletionStatusBrush = brush;
@@ -33,9 +37,9 @@ namespace HeliumNavigator
         }
 
         internal void RefreshCompletionStatusBrush(Dictionary<Guid, Brush> brushes) =>
-            ApplyCompletionStatus(completionStatusId, brushes);
+            ApplyCompletionStatus(Projection.CompletionStatusId, brushes);
 
-        private bool isInstalled, favorite, isContextTarget;
+        private bool isContextTarget;
         public bool IsContextTarget
         {
             get => isContextTarget;
@@ -46,8 +50,8 @@ namespace HeliumNavigator
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsContextTarget)));
             }
         }
-        public bool IsInstalled { get => isInstalled; set { if (isInstalled == value) return; isInstalled = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsInstalled))); } }
-        public bool Favorite { get => favorite; set { if (favorite == value) return; favorite = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Favorite))); } }
+        public bool IsInstalled { get => Projection.IsInstalled; set { if (Projection.IsInstalled == value) return; Projection.IsInstalled = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsInstalled))); } }
+        public bool Favorite { get => Projection.Favorite; set { if (Projection.Favorite == value) return; Projection.Favorite = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Favorite))); } }
         public event PropertyChangedEventHandler PropertyChanged;
         public ImageSource Icon => IconCache.Load(IconPath);
     }

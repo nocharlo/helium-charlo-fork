@@ -359,6 +359,17 @@ internal static class NavigatorOrganizationTests
         Check(NavigatorRefreshDecision.ClassifyRows(before, after) == NavigatorRowChange.None,
             "A status-only presentation change does not trigger a rebuild in another grouping");
 
+        var projectedRow = new NavigatorProjectedRow { Id = Guid.NewGuid(), Name = "Projected", IsInstalled = true };
+        var displayedRow = new GameRow(projectedRow);
+        var updated = new List<string>();
+        displayedRow.PropertyChanged += (sender, args) => updated.Add(args.PropertyName);
+        displayedRow.IsInstalled = false;
+        displayedRow.Favorite = true;
+        displayedRow.Favorite = true;
+        Check(ReferenceEquals(displayedRow.Projection, projectedRow) && displayedRow.Id == projectedRow.Id &&
+            displayedRow.Name == "Projected" && !projectedRow.IsInstalled && projectedRow.Favorite &&
+            updated.SequenceEqual(new[] { nameof(GameRow.IsInstalled), nameof(GameRow.Favorite) }),
+            "WPF row reads projection data and reports only changed visual fields");
         var occurrences = before.Select(row => new GameRow { Id = row.Id }).ToArray();
         int notifications = 0;
         foreach (var row in occurrences) {

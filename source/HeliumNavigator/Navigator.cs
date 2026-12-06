@@ -915,10 +915,7 @@ namespace HeliumNavigator
                 var movedSelected = selectedRow != null && library.IsSelected(selectedRow.Id) &&
                     NavigatorRefreshDecision.SelectedGroupMoved(selectedRow.Id, selectedRow.GroupIdentity, projected);
                 rows = projected.Select(row => {
-                    var model = new GameRow {
-                        Id = row.Id, Name = row.Name, Key = row.Key, Group = row.Group, GroupIdentity = row.GroupIdentity, IconPath = row.IconPath, ActivityTicks = row.ActivityTicks, GroupOrder = row.GroupOrder,
-                        IsInstalled = row.IsInstalled, Favorite = row.Favorite, SortValue = row.SortValue, SortText = row.SortText
-                    };
+                    var model = new GameRow(row);
                     model.ApplyCompletionStatus(row.CompletionStatusId, completionStatusBrushes);
                     return model;
                 }).ToList();
@@ -1002,11 +999,7 @@ namespace HeliumNavigator
                 if (timeSensitive) TrackActivityChange(game, now, activityGroups);
                 var projected = NavigatorProjection.Build(library.Sources(new[] { game }, grouping),
                     grouping, library.ResolveIcon, now, SortMode, prefs.SortDescending);
-                var prior = existing.Select(row => new NavigatorProjectedRow {
-                    Id = row.Id, Name = row.Name, Key = row.Key, Group = row.Group, GroupIdentity = row.GroupIdentity,
-                    IconPath = row.IconPath, IsInstalled = row.IsInstalled, Favorite = row.Favorite,
-                    ActivityTicks = row.ActivityTicks, GroupOrder = row.GroupOrder, SortValue = row.SortValue, SortText = row.SortText
-                });
+                var prior = existing.Select(row => row.Projection);
                 var kind = NavigatorRefreshDecision.ClassifyRows(prior, projected);
                 if (kind == NavigatorRowChange.Structural) return true;
                 var visual = kind == NavigatorRowChange.Visual;
