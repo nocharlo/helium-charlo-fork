@@ -306,7 +306,7 @@ namespace HeliumNavigator
                     Available = (Func<Game, bool>)(g => g.IsInstalled && !g.IsCustomGame && CanManageGame(g)) }
             };
             foreach (var action in nativeActions)
-                action.Item.Click += (s, e) => Safe(() => gameActions.RunNative(target, NativeGameCommand(action.Name), action.Available));
+                action.Item.Click += (s, e) => Safe(() => gameActions.RunNative(target, HostCommand(action.Name), action.Available));
             favorite.Click += (s, e) => Safe(() => {
                 var id = target;
                 ApplyGameMetadataChange(id, () => gameActions.SetFavorite(id, setFavorite));
@@ -349,7 +349,7 @@ namespace HeliumNavigator
                 PopulateGameLinks(links, game, timing);
                 foreach (var action in nativeActions) {
                     using (NavigatorMenuTiming.Measure(timing, NavigatorMenuTiming.Phase.NativeActions)) {
-                        var command = NativeGameCommand(action.Name);
+                        var command = HostCommand(action.Name);
                         action.Item.Visibility = game != null && command != null && action.Available(game)
                             ? Visibility.Visible : Visibility.Collapsed;
                         action.Item.IsEnabled = action.Item.Visibility == Visibility.Visible && command.CanExecute(game);
@@ -419,7 +419,7 @@ namespace HeliumNavigator
             if (row != null) row.IsContextTarget = true;
         }
 
-        private ICommand NativeGameCommand(string name) => (FindNamed(window, name) as Button)?.Command;
+        private ICommand HostCommand(string name) => (FindNamed(window, name) as Button)?.Command;
 
         private static bool CanManageGame(Game game) =>
             !game.IsRunning && !game.IsLaunching && !game.IsInstalling && !game.IsUninstalling;
@@ -567,12 +567,12 @@ namespace HeliumNavigator
         {
             if (!active || library.ActiveDesktopView != DesktopView.Grid ||
                 !library.IsSelected(id)) return;
-            var switchButton = FindNamed(window, "HeliumCharlo_SwitchDetails") as Button;
-            if (switchButton?.Command == null || !switchButton.Command.CanExecute(null)) return;
+            var command = HostCommand("HeliumCharlo_SwitchDetails");
+            if (command?.CanExecute(null) != true) return;
             if (prefs.PreserveGridScroll) CaptureGridScroll();
             navigatedDetails = true;
             panelRequested = false;
-            switchButton.Command.Execute(null);
+            command.Execute(null);
             RecomputeLayout();
         }
         private void OpenGridPanel(Guid id)
@@ -592,17 +592,16 @@ namespace HeliumNavigator
         private bool ReturnToGrid()
         {
             if (!active || library.ActiveDesktopView != DesktopView.Details) return false;
-            var switchButton = FindNamed(window, "HeliumCharlo_SwitchGrid") as Button;
-            if (switchButton?.Command == null || !switchButton.Command.CanExecute(null)) return false;
-            switchButton.Command.Execute(null);
+            var command = HostCommand("HeliumCharlo_SwitchGrid");
+            if (command?.CanExecute(null) != true) return false;
+            command.Execute(null);
             navigatedDetails = false;
             RecomputeLayout();
             return true;
         }
         private void CaptureGridScroll()
         {
-            var grid = FindNamed(window, "PART_ViewGrid") as Control;
-            var games = grid?.Template?.FindName("PART_ListGames", grid) as DependencyObject;
+            var games = GridGamesPart(FindGridView(window));
             var scroll = FindScroll(games);
             gridIds = scroll == null ? null : library.SortedFilteredIds();
             if (gridIds == null) return;
@@ -619,8 +618,7 @@ namespace HeliumNavigator
                 gridSort != library.SortOrder ||
                 gridSortDirection != library.SortDirection ||
                 gridGrouping != library.Grouping) { gridIds = null; return; }
-            var grid = FindNamed(window, "PART_ViewGrid") as Control;
-            var games = grid?.Template?.FindName("PART_ListGames", grid) as DependencyObject;
+            var games = GridGamesPart(FindGridView(window));
             FindScroll(games)?.ScrollToVerticalOffset(gridOffset);
             gridIds = null;
         }
@@ -1191,7 +1189,7 @@ namespace HeliumNavigator
             if (library.ActiveDesktopView != DesktopView.Grid || IsCollapsed() ||
                 detailsBorder?.IsVisible != true || nativeGridList?.IsVisible != true ||
                 nativeGridList.SelectedItems.Count == 0) return false;
-            var closePanel = (FindNamed(window, "HeliumCharlo_CloseGridDetails") as Button)?.Command;
+            var closePanel = HostCommand("HeliumCharlo_CloseGridDetails");
             if (closePanel?.CanExecute(null) != true) return false;
             PreservePanelAnchor();
 
@@ -1420,7 +1418,7 @@ namespace HeliumNavigator
         private static extern uint GetDoubleClickTime();
         private void BindGridClicks(Control gridView)
         {
-            var found = gridView?.Template?.FindName("PART_ListGames", gridView) as ListBox;
+            var found = GridGamesPart(gridView) as ListBox;
             if (ReferenceEquals(nativeGridList, found)) return;
             UnbindGridClicks();
             nativeGridList = found;
@@ -1474,6 +1472,12 @@ namespace HeliumNavigator
             coverClickTimer.Interval = TimeSpan.FromMilliseconds(Math.Max(200, (int)GetDoubleClickTime()) + 60);
             coverClickTimer.Start();
         }
+        // Resolve against the current view and template. Only event owners keep references.
+        private static Control FindGridView(DependencyObject host) => FindNamed(host, "PART_ViewGrid") as Control;
+
+        private static DependencyObject GridGamesPart(Control view) =>
+            view?.Template?.FindName("PART_ListGames", view) as DependencyObject;
+
         private static FrameworkElement FindNamed(DependencyObject node, string name)
         {
             if (node == null) return null;
@@ -1541,7 +1545,7 @@ namespace HeliumNavigator
                 nativeDetailsList = FindNamed(host, "HeliumCharlo_NativeDetailsList");
                 if (nativeDetailsList != null) nativeDetailsList.Visibility = Visibility.Collapsed;
             } else ShowNativeList();
-            var gridView = FindNamed(host, "PART_ViewGrid") as Control;
+            var gridView = FindGridView(host);
             BindGridClicks(gridView);
             // Do not alter the converter's XAML or the overview itself. Its host border owns the space.
             if (gridView == null || library.ActiveDesktopView != DesktopView.Grid) { RestoreDetails(); return; }

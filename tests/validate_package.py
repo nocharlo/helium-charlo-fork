@@ -29,7 +29,7 @@ for file in xaml:
 xname = '{http://schemas.microsoft.com/winfx/2006/xaml}Name'
 nav = ET.parse(root / 'source/HeliumNavigator/Navigator.xaml')
 names = {n.attrib[xname] for n in nav.iter() if xname in n.attrib}
-assert {'CollapseButton','Search','Grouping','Count','Status','Games','ResizeGrip',
+assert {'CollapseButton','Search','Count','Status','Games','ResizeGrip',
         'HomeButton','SortGroupButton','SortGroupPopup','SortSummary',
         'GroupOptions','SortOptions','OrderSection'} <= names
 assert 'BackButton' not in names and 'HomeSurface' not in names
@@ -55,13 +55,30 @@ for name, kind in contract.items():
     matches = [n for n in nav.iter() if n.attrib.get(xname) == name]
     assert len(matches) == 1 and matches[0].tag.endswith('}' + kind), (name, kind)
 lib = ET.parse(root / 'theme/Views/Library.xaml')
-assert [n for n in lib.iter() if n.attrib.get(xname) == 'HeliumCharlo_Navigator']
-assert [n for n in lib.iter() if n.attrib.get(xname) == 'HeliumCharlo_SwitchDetails']
-assert [n for n in lib.iter() if n.attrib.get(xname) == 'HeliumCharlo_SwitchGrid']
-overlays = [n for n in lib.iter() if n.attrib.get(xname) == 'HeliumCharlo_Reopen']
-assert len(overlays) == 1 and overlays[0].attrib['Visibility'] == 'Collapsed'
+def named(tree, name, kind):
+    matches = [node for node in tree.iter() if node.attrib.get(xname) == name]
+    assert len(matches) == 1 and matches[0].tag.endswith('}' + kind), (name, kind)
+    return matches[0]
+
+host = named(lib, 'HeliumCharlo_Navigator', 'ContentControl')
+assert host.attrib['Tag'] == '{MainViewModel ShowGameSideBarCommand}'
+assert host.attrib['DataContext'] == '{MainViewModel SelectedGame}'
+commands = {
+    'SwitchDetails': 'SwitchDetailsViewCommand', 'SwitchGrid': 'SwitchGridViewCommand',
+    'CloseGridDetails': 'CloseGameSideBarCommand', 'CreateShortcut': 'CreateDesktopShortcutCommand',
+    'OpenInstallLocation': 'OpenGameLocationCommand', 'OpenManual': 'OpenManualCommand',
+    'CalculateInstallSize': 'UpdateGameInstallSizeWithDialogCommand',
+    'RemoveGame': 'RemoveGameCommand', 'UninstallGame': 'UninstallGameCommand',
+}
+for name, command in commands.items():
+    assert named(lib, 'HeliumCharlo_' + name, 'Button').attrib['Command'] == f'{{MainViewModel {command}}}'
+assert named(lib, 'HeliumCharlo_Reopen', 'Button').attrib['Visibility'] == 'Collapsed'
+named(lib, 'PART_ViewGrid', 'LibraryGridView')
+grid = ET.parse(root / 'theme/Views/LibraryGridView.xaml')
+named(grid, 'PART_ListGames', 'ExtendedListBox')
+named(grid, 'PART_ControlGameView', 'GridViewGameOverview')
 details = ET.parse(root / 'theme/Views/LibraryDetailsView.xaml')
-assert [n for n in details.iter() if n.attrib.get(xname) == 'HeliumCharlo_NativeDetailsList']
+named(details, 'HeliumCharlo_NativeDetailsList', 'Grid')
 source = (root / 'source/HeliumNavigator/Navigator.cs').read_text()
 assert all(f'FindName("{name}")' in source for name in contract)
 assert 'OpenNativeDetails(id)' in source and 'homeButton.Click' in source
