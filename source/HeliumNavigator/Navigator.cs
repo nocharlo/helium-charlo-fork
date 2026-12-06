@@ -305,6 +305,7 @@ namespace HeliumNavigator
                 new { Item = uninstall, Name = "HeliumCharlo_UninstallGame", Icon = "HeliumCharlo_UninstallIcon",
                     Available = (Func<Game, bool>)(g => g.IsInstalled && !g.IsCustomGame && CanManageGame(g)) }
             };
+            var managementItems = new[] { shortcut, folder, manual, installSize, links };
             foreach (var action in nativeActions)
                 action.Item.Click += (s, e) => Safe(() => gameActions.RunNative(target, HostCommand(action.Name), action.Available));
             favorite.Click += (s, e) => Safe(() => {
@@ -361,8 +362,8 @@ namespace HeliumNavigator
                     database.Games.Get, error => LogManager.GetLogger().Warn("Navigator extension menu error: " + error.GetType().Name), timing);
                 extensionsSeparator.Visibility = extensions.Visibility;
                 filesSeparator.Visibility = links.Visibility == Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
-                manageSeparator.Visibility = nativeActions.Take(4).Any(action => action.Item.Visibility == Visibility.Visible)
-                    || links.Visibility == Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
+                manageSeparator.Visibility = managementItems.Any(item => item.Visibility == Visibility.Visible)
+                    ? Visibility.Visible : Visibility.Collapsed;
                 removeSeparator.Visibility = remove.Visibility == Visibility.Visible || uninstall.Visibility == Visibility.Visible
                     ? Visibility.Visible : Visibility.Collapsed;
                 setFavorite = game?.Favorite != true;
