@@ -199,11 +199,30 @@ namespace HeliumNavigator
                 ? chronologicalGroups.ThenByDescending(row => row.ActivityTicks)
                 : chronologicalGroups).ToList();
         }
+        internal static DateTime NextActivityChange(DateTime? recorded, DateTime now, bool recentGrouping)
+        {
+            if (!recorded.HasValue) return DateTime.MaxValue;
+            var local = LocalActivity(recorded.Value);
+            if (local.Year < 1900) return DateTime.MaxValue;
+            if (local > now) return local;
+            if (!recentGrouping || local < now.AddDays(-7) || local >= DateTime.MaxValue.AddDays(-7))
+                return DateTime.MaxValue;
+            // The lower boundary is inclusive: the row leaves Last 7 Days one tick later.
+            return local.AddDays(7).AddTicks(1);
+        }
+
+        internal static DateTime NextActivityMonth(DateTime now) =>
+            now.Year == 9999 && now.Month == 12 ? DateTime.MaxValue :
+                new DateTime(now.Year, now.Month, 1, 0, 0, 0, now.Kind).AddMonths(1);
+
+        private static DateTime LocalActivity(DateTime recorded) =>
+            recorded.Kind == DateTimeKind.Utc ? recorded.ToLocalTime() : recorded;
+
         internal static DateTime? NormalizeActivity(DateTime? recorded, DateTime now)
         {
             if (!recorded.HasValue) return null;
             try {
-                var value = recorded.Value.Kind == DateTimeKind.Utc ? recorded.Value.ToLocalTime() : recorded.Value;
+                var value = LocalActivity(recorded.Value);
                 return value.Year < 1900 || value > now ? (DateTime?)null : value;
             } catch (ArgumentOutOfRangeException) { return null; }
         }

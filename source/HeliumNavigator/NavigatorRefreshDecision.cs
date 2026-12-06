@@ -97,26 +97,12 @@ namespace HeliumNavigator
                 default: return 0;
             }
         }
-        internal static Guid[] SortedIds(IEnumerable<Guid> ids)
-        {
-            return (ids ?? Enumerable.Empty<Guid>()).OrderBy(id => id).ToArray();
-        }
+        // The SDK filtered collection contains each game ID only once.
+        internal static bool MembershipChanged(Guid[] current, Guid[] previous) =>
+            current.Length != previous.Length || !new HashSet<Guid>(previous).SetEquals(current);
 
-        internal static bool MembershipChanged(Guid[] current, Guid[] previous)
-        {
-            return !(current ?? new Guid[0]).SequenceEqual(previous ?? new Guid[0]);
-        }
-
-        internal static bool OrderChanged(Guid[] current, Guid[] previous)
-        {
-            return !(current ?? new Guid[0]).SequenceEqual(previous ?? new Guid[0]);
-        }
-
-        internal static bool ShouldRebuild(bool dirty, bool membershipChanged, bool orderChanged,
-            bool viewStateChanged)
-        {
-            return dirty || membershipChanged || orderChanged || viewStateChanged;
-        }
+        internal static bool OrderChanged(Guid[] current, Guid[] previous) =>
+            !current.SequenceEqual(previous);
 
         internal static bool ViewStateChanged(NavigatorViewSnapshot current, NavigatorViewSnapshot previous)
         {

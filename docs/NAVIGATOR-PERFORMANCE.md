@@ -30,4 +30,21 @@ Compare sparse fixtures separately from libraries with extensive metadata, artwo
 - Preserve the distinction among passive refresh, explicit reveal and intentional neutral selection. A newly selected game takes precedence over pending restoration. A game excluded by the active filter stays excluded. Multiple row occurrences can represent one game.
 - Preserve popup and focus precedence for Escape and Mouse Back. A native view change produces only one navigation transition. Replaced host controls cannot receive commands or events through stale references.
 
-The first M2 change should characterize the menu with these cases, then delegate construction while keeping the existing order and timing of calls. Row presentation is a separate change. WPF gesture routing, context highlight, selection and deferred view work remain the responsibility of the Navigator control during these extractions.
+## v0.3.5 consolidation checkpoints
+
+- M0 baseline: `8488b4e`. M1 development probe: `4072809`.
+- M2: `c224162` removes the hidden grouping selector, shares the settings copy implementation, and moves filter/group tests onto production inputs. Six C# suites and both Python suites passed.
+- M3: native sequence drives refresh; membership is still classified in diagnostics. Recent Activity and Last Played use the existing refresh tick to observe time boundaries. Focused cases cover the inclusive seven-day limit, year rollover and future timestamps. Six C# suites and both Python suites passed.
+- Next: finish presentation/host/menu changes and repeat the portable comparison with the existing synthetic fixture.
+
+### M1 reference measurements
+
+In portable Playnite 10.65, searched for the fixture prefix and opened the same synthetic row once after process restart and three more times. Times are milliseconds from the routed handler to the next rendering callback. They are not physical click-to-pixel measurements.
+
+| Database / Navigator search results | Cold | Warm median | Warm samples |
+|---|---:|---:|---|
+| 669 / 250 | 91.297 | 22.542 | 31.293, 22.542, 22.385 |
+| 2,500 / 2,081 | 530.557 | 34.533 | 34.533, 34.326, 36.448 |
+| 10,000 / 9,581 | 71.822 | 36.352 | 54.118, 36.352, 34.751 |
+
+At 2,500 the cold sample included 272.181 ms in the handler (264.109 ms residual) and 254.738 ms to WPF Opened. A single outlier does not locate a bottleneck or establish scaling. At 10,000 a diagnostic window recorded 43 checks, 40 skipped and 3 rebuilds (8.34 ms average over all checks). Two observed direction changes rebuilt in 46.27 and 40.87 ms with unchanged membership. Adding 7,500 fixture games in the same session produced a 28.02 ms refresh with membership and order both changed. That measurement excludes generating and writing the records.

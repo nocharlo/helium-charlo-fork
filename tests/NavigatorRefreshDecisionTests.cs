@@ -17,27 +17,31 @@ class NavigatorRefreshDecisionTests
     {
         var first = Guid.Parse("00000000-0000-0000-0000-000000000001");
         var second = Guid.Parse("00000000-0000-0000-0000-000000000002");
-        var current = NavigatorRefreshDecision.SortedIds(new[] { second, first });
-        var previous = NavigatorRefreshDecision.SortedIds(new[] { first, second });
-        Check(current.SequenceEqual(previous), "Membership snapshot discards native order");
-        Check(!NavigatorRefreshDecision.MembershipChanged(current, previous),
-            "Native reordering alone does not change membership");
-        Check(NavigatorRefreshDecision.MembershipChanged(current, new[] { first }),
-            "Added member changes snapshot");
-        Check(!NavigatorRefreshDecision.OrderChanged(new[] { first, second }, new[] { first, second }),
-            "Stable native order does not change");
-        Check(NavigatorRefreshDecision.OrderChanged(new[] { second, first }, new[] { first, second }),
-            "Same members in new native order are detected");
-        Check(!NavigatorRefreshDecision.ShouldRebuild(false, false, false, false),
-            "Stable state skips rebuild");
-        Check(NavigatorRefreshDecision.ShouldRebuild(true, false, false, false),
-            "Dirty flag rebuilds");
-        Check(NavigatorRefreshDecision.ShouldRebuild(false, true, false, false),
-            "Membership change rebuilds");
-        Check(NavigatorRefreshDecision.ShouldRebuild(false, false, true, false),
-            "Native order change rebuilds without membership change");
-        Check(NavigatorRefreshDecision.ShouldRebuild(false, false, false, true),
-            "Native view state change rebuilds without membership change");
+        var current = new[] { second, first };
+        var previous = new[] { first, second };
+        Check(!NavigatorRefreshDecision.MembershipChanged(current, previous), "Reordering keeps the same membership");
+        Check(NavigatorRefreshDecision.MembershipChanged(current, new[] { first }), "Added member changes membership");
+        Check(NavigatorRefreshDecision.MembershipChanged(current, new[] { first, Guid.Empty }), "Replacement changes membership");
+        Check(!NavigatorRefreshDecision.OrderChanged(previous.ToArray(), previous), "Stable native order does not change");
+        Check(NavigatorRefreshDecision.OrderChanged(current, previous), "Same members in new order are detected");
+
+        var now = new DateTime(2026, 12, 31, 12, 0, 0);
+        var lastPlayed = now.AddDays(-7);
+        var cutoff = NavigatorProjection.NextActivityChange(lastPlayed, now, true);
+        Check(cutoff == now.AddTicks(1), "Seven-day cutoff includes the exact boundary");
+        var source = new[] { new NavigatorSource { Id = first, LastActivity = lastPlayed } };
+        Check(NavigatorProjection.Build(source, 8, _ => null, now)[0].Group == "Last 7 Days" &&
+            NavigatorProjection.Build(source, 8, _ => null, cutoff)[0].Group == "Earlier This Month",
+            "Activity rows move at the scheduled cutoff");
+        var year = NavigatorProjection.NextActivityMonth(now);
+        Check(year == new DateTime(2027, 1, 1) &&
+            NavigatorProjection.Build(source, 8, _ => null, year)[0].Group == "2026" &&
+            NavigatorProjection.Build(source, 9, _ => null, year)[0].Group == "December 2026",
+            "Calendar rollover respects both grouping styles");
+        Check(NavigatorProjection.NextActivityChange(now.AddDays(1), now, false) == now.AddDays(1) &&
+            NavigatorProjection.NextActivityChange(lastPlayed, now, false) == DateTime.MaxValue &&
+            NavigatorProjection.NextActivityChange(null, now, true) == DateTime.MaxValue,
+            "Future play dates become eligible; expired sort-only and missing dates have no deadline");
 
         var baseline = new NavigatorViewSnapshot {
             SortOrder = "Name", SortDirection = "Ascending", Grouping = "None",

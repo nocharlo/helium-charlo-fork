@@ -90,7 +90,8 @@ namespace HeliumNavigator
         private FilterPresetSettings neutralFilters;
         private readonly NavigatorOrganizationSelection organizationSelection = new NavigatorOrganizationSelection();
         private int dirty = 1;
-        private Guid[] lastIds = new Guid[0];
+        private DateTime nextActivityChange = DateTime.MaxValue;
+        private DateTime lastRefreshTime;
         private readonly object updateGate = new object();
         private readonly HashSet<Guid> pendingGameIds = new HashSet<Guid>();
         private Guid[] lastOrderIds = new Guid[0];
@@ -870,17 +871,24 @@ namespace HeliumNavigator
                 // Filter membership, native sequence, and view state are separate change signals.
                 var orderIds = games.Select(g => g.Id).ToArray();
                 var orderChanged = NavigatorRefreshDecision.OrderChanged(orderIds, lastOrderIds);
-                var ids = orderChanged ? NavigatorRefreshDecision.SortedIds(orderIds) : lastIds;
                 var changed = Interlocked.Exchange(ref dirty, 0) != 0;
-                var membershipChanged = NavigatorRefreshDecision.MembershipChanged(ids, lastIds);
+                var membershipChanged = diagnostics.Enabled && orderChanged &&
+                    NavigatorRefreshDecision.MembershipChanged(orderIds, lastOrderIds);
+                var grouping = EffectiveGrouping;
+                var activityGroups = grouping == (int)NavigatorGroupPolicy.RecentHybrid ||
+                    grouping == (int)NavigatorGroupPolicy.RecentDetailed;
+                var timeSensitive = activityGroups || SortMode == NavigatorSortMode.LastPlayed;
+                var now = DateTime.Now;
+                var activityChanged = timeSensitive && (now >= nextActivityChange || now < lastRefreshTime);
+                lastRefreshTime = now;
                 var viewState = library.ViewState(NavigatorGrouping);
                 organizationSelection.ObserveOrganization(viewState);
                 var viewStateChanged = NavigatorRefreshDecision.ViewStateChanged(viewState, lastViewState);
-                if (!changed && !membershipChanged && !orderChanged && !viewStateChanged)
-                    changed = UpdateGameRows(games);
+                changed |= activityChanged;
+                if (!changed && !orderChanged && !viewStateChanged)
+                    changed = UpdateGameRows(games, grouping, timeSensitive, activityGroups, now);
                 else ClearPendingGameUpdates();
-                var rebuild = NavigatorRefreshDecision.ShouldRebuild(changed, membershipChanged,
-                    orderChanged, viewStateChanged);
+                var rebuild = changed || orderChanged || viewStateChanged;
                 var diagnosticState = diagnostics.Enabled
                     ? diagnostics.Capture(() => library.DiagnosticViewState(NavigatorGrouping)) : null;
                 if (!rebuild) {
@@ -890,18 +898,20 @@ namespace HeliumNavigator
                         diagnostics.Enabled ? NavigatorDiagnostics.MillisecondsSince(refreshStart) : 0, 0, 0);
                     return;
                 }
-                lastIds = ids;
                 lastOrderIds = orderIds;
                 lastViewState = viewState;
                 NavigatorGameTitle.Dismiss(list);
                 if (list.ContextMenu?.IsOpen == true) list.ContextMenu.IsOpen = false;
                 var selectedRow = list.SelectedItem as GameRow;
                 var scrollOffset = FindScroll(list)?.VerticalOffset ?? 0;
-                var effectiveGrouping = EffectiveGrouping;
+                var effectiveGrouping = grouping;
                 groupState.Mode = effectiveGrouping;
                 var projectionStart = diagnostics.Enabled ? Stopwatch.GetTimestamp() : 0;
+                nextActivityChange = activityGroups ? NavigatorProjection.NextActivityMonth(now) : DateTime.MaxValue;
+                if (timeSensitive)
+                    foreach (var game in games) TrackActivityChange(game, now, activityGroups);
                 var projected = NavigatorProjection.Build(library.Sources(games, effectiveGrouping), effectiveGrouping,
-                    library.ResolveIcon, sortMode: SortMode, descending: prefs.SortDescending);
+                    library.ResolveIcon, now, SortMode, prefs.SortDescending);
                 var movedSelected = selectedRow != null && library.IsSelected(selectedRow.Id) &&
                     NavigatorRefreshDecision.SelectedGroupMoved(selectedRow.Id, selectedRow.GroupIdentity, projected);
                 rows = projected.Select(row => {
@@ -973,7 +983,13 @@ namespace HeliumNavigator
             }
         }
         private void ClearPendingGameUpdates() { TakePendingGameUpdates(); }
-        private bool UpdateGameRows(IReadOnlyList<Game> games)
+        private void TrackActivityChange(Game game, DateTime now, bool activityGroups)
+        {
+            var next = NavigatorProjection.NextActivityChange(game.LastActivity, now, activityGroups);
+            if (next < nextActivityChange) nextActivityChange = next;
+        }
+
+        private bool UpdateGameRows(IReadOnlyList<Game> games, int grouping, bool timeSensitive, bool activityGroups, DateTime now)
         {
             var pending = TakePendingGameUpdates();
             if (pending.Length == 0) return false;
@@ -983,8 +999,9 @@ namespace HeliumNavigator
             foreach (var id in pending) {
                 var existing = occurrences[id].ToList();
                 if (existing.Count == 0 || !byId.TryGetValue(id, out var game)) continue;
-                var projected = NavigatorProjection.Build(library.Sources(new[] { game }, EffectiveGrouping),
-                    EffectiveGrouping, library.ResolveIcon, sortMode: SortMode, descending: prefs.SortDescending);
+                if (timeSensitive) TrackActivityChange(game, now, activityGroups);
+                var projected = NavigatorProjection.Build(library.Sources(new[] { game }, grouping),
+                    grouping, library.ResolveIcon, now, SortMode, prefs.SortDescending);
                 var prior = existing.Select(row => new NavigatorProjectedRow {
                     Id = row.Id, Name = row.Name, Key = row.Key, Group = row.Group, GroupIdentity = row.GroupIdentity,
                     IconPath = row.IconPath, IsInstalled = row.IsInstalled, Favorite = row.Favorite,
