@@ -132,12 +132,11 @@ So, if you know Playnite or C# and spot something questionable, feel free to ope
 
 ## Roadmap
 
-Development is currently focused on stabilizing and improving the Navigator before moving on to larger changes to the Helium theme.
-
-- **v0.3.5 — Architecture & Performance:** Consolidate closely coupled code, investigate performance bottlenecks, and improve reliability in larger libraries.
-- **v0.4.0 — Adaptive Navigator (Exploratory):** Investigate making Navigator less dependent on Helium and potentially compatible with other Desktop themes.
-- **v0.5.x — Theme Redesign (Proposed):** Revisit Full Details, Grid, Hybrid layouts, and explore a customizable genre and tag icon system.
-- **Longer-term — Helium Home:** Explore a more complete library homepage with features such as Continue Playing and customizable game shelves.
+- **v0.3.5 — Architecture Consolidation (In Development):** Internal code consolidation, maintainability improvements, performance investigation, and regression testing.
+- **v0.3.6 — Library Essentials (Planned):** Multi-selection and bulk actions, pinned games, library icons, Navigator width lock, optional Grid zoom slider, customizable cover hover controls, and independent single-click and double-click settings for the Navigator and Grid.
+- **v0.4.0 — Adaptive Navigator (Exploratory):** Reduce the Navigator's dependency on Helium and investigate compatibility with other Playnite Desktop themes.
+- **v0.5.x — Theme Redesign (Proposed):** Revisit Full Details, Grid, and Hybrid layouts, and explore customizable genre and tag icons.
+- **Longer-term:** Helium Home, customizable game shelves, static and dynamic Collections, and controller-based navigation throughout the Desktop interface.
 
 These plans are subject to change as technical limitations and development priorities become clearer.
 
