@@ -68,7 +68,7 @@ assert host.attrib['Tag'] == '{MainViewModel ShowGameSideBarCommand}'
 assert host.attrib['DataContext'] == '{MainViewModel SelectedGame}'
 commands = {
     'SwitchDetails': 'SwitchDetailsViewCommand', 'SwitchGrid': 'SwitchGridViewCommand',
-    'CloseGridDetails': 'CloseGameSideBarCommand', 'CreateShortcut': 'CreateDesktopShortcutCommand',
+    'StartGame': 'StartGameCommand', 'CloseGridDetails': 'CloseGameSideBarCommand', 'CreateShortcut': 'CreateDesktopShortcutCommand',
     'OpenInstallLocation': 'OpenGameLocationCommand', 'OpenManual': 'OpenManualCommand',
     'CalculateInstallSize': 'UpdateGameInstallSizeWithDialogCommand',
     'RemoveGame': 'RemoveGameCommand', 'UninstallGame': 'UninstallGameCommand',

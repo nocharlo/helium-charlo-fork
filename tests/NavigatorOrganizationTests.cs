@@ -71,6 +71,25 @@ internal static class NavigatorOrganizationTests
         actions.Launch(installed.Id, NavigatorLaunchAction.Play);
         Check(actions.LaunchAction(installed.Id) == NavigatorLaunchAction.Unavailable &&
             played.Count == 1 && installs.Count == 1, "Stale and disabled launch actions cannot run");
+        var nativeLaunch = new RecordingGameCommand();
+        foreach (var state in new[] { "stopped", "launching", "running", "installing", "uninstalling" }) {
+            installed.IsLaunching = state == "launching";
+            installed.IsRunning = state == "running";
+            installed.IsInstalling = state == "installing";
+            installed.IsUninstalling = state == "uninstalling";
+            var canPlay = state != "installing" && state != "uninstalling";
+            nativeLaunch = new RecordingGameCommand();
+            Check((actions.LaunchAction(installed.Id, nativeLaunch) == NavigatorLaunchAction.Play) == canPlay,
+                "Native Play eligibility: " + state);
+            actions.Launch(installed.Id, NavigatorLaunchAction.Play, nativeLaunch);
+            Check((nativeLaunch.Executed == installed) == canPlay, "Native Play dispatch: " + state);
+            Check(GameBusyState.CanManage(installed) == (state == "stopped") &&
+                GameBusyState.CanInstall(installed) == (state == "stopped"), "Management and install safety: " + state);
+        }
+        installed.IsUninstalling = false;
+        nativeLaunch = new RecordingGameCommand { Allowed = false };
+        actions.Launch(installed.Id, NavigatorLaunchAction.Play, nativeLaunch);
+        Check(nativeLaunch.Executed == null && played.Count == 1, "A disabled native command cannot fall back to SDK Play");
         actions.Edit(uninstalled.Id);
         games.Remove(uninstalled.Id);
         actions.Edit(uninstalled.Id);
@@ -165,11 +184,19 @@ internal static class NavigatorOrganizationTests
         game.GameActions.Add(new GameAction { Name = "Only", Type = GameActionType.URL });
         Populate();
         Check(items.Count == 1, "A single auxiliary action is offered");
-        game.IsLaunching = true; Click(0);
-        Check(executions.Count == 5 && errors == 0, "Busy-state changes safely suppress execution");
-        game.IsLaunching = false;
+        foreach (var state in new[] { "launching", "running", "installing", "uninstalling" }) {
+            game.IsLaunching = state == "launching";
+            game.IsRunning = state == "running";
+            game.IsInstalling = state == "installing";
+            game.IsUninstalling = state == "uninstalling";
+            var beforeCount = executions.Count;
+            Click(0);
+            Check(executions.Count == beforeCount + 1 && errors == 0,
+                "Native auxiliary dispatch remains independent during " + state);
+        }
+        game.IsUninstalling = false;
         game.GameActions.Clear(); Click(0);
-        Check(executions.Count == 5, "Removing the action while the menu is open does not execute a substitute");
+        Check(executions.Count == 9, "Removing the action while the menu is open does not execute a substitute");
         game.GameActions.Add(new GameAction { Name = "Only", Type = GameActionType.File });
         var failing = new NavigatorGameActions(_ => game, null, null, null, null,
             (id, action) => { throw new InvalidOperationException("synthetic failure"); });

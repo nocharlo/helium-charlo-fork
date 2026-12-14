@@ -11,6 +11,23 @@ namespace HeliumNavigator
 {
     internal enum NavigatorLaunchAction { Unavailable, Play, Install }
 
+    // Playnite 10.65: its UI command owns monitoring confirmation, while
+    // StartGameAction delegates to the independent, untracked action executor.
+    internal static class GameBusyState
+    {
+        internal static bool CanManage(Game game) => game != null &&
+            !game.IsRunning && !game.IsLaunching && !game.IsInstalling && !game.IsUninstalling;
+
+        internal static bool CanPlay(Game game, bool nativeCommandAvailable) =>
+            game != null && !game.IsInstalling && !game.IsUninstalling &&
+            (nativeCommandAvailable || (!game.IsLaunching && !game.IsRunning));
+
+        internal static bool CanInstall(Game game) => CanManage(game);
+
+        // Native ActivateAction does not depend on the tracked game's busy state.
+        internal static bool CanRunAuxiliary(Game game) => game != null;
+    }
+
     internal sealed class NavigatorGameActions
     {
         private readonly Func<Guid, Game> findGame;
@@ -67,8 +84,7 @@ namespace HeliumNavigator
                         var currentGame = findGame(gameId);
                         var current = currentGame?.GameActions;
                         // Actions have no persistent ID. Reject a stale menu instead of matching by name.
-                        if (currentGame == null || currentGame.IsRunning || currentGame.IsLaunching ||
-                            currentGame.IsInstalling || currentGame.IsUninstalling || current == null || current.Count != offered.Length ||
+                        if (!GameBusyState.CanRunAuxiliary(currentGame) || current == null || current.Count != offered.Length ||
                             !current.Zip(offered, (left, right) => GameAction.Equals(left, right)).All(equal => equal)) return;
                         startAction(gameId, current[capturedIndex]);
                     } catch (Exception error) { report(error); }
@@ -80,20 +96,31 @@ namespace HeliumNavigator
 
         internal bool HasNativeEditor => edit != null;
 
-        internal NavigatorLaunchAction LaunchAction(Guid id)
+        internal NavigatorLaunchAction LaunchAction(Guid id, ICommand nativePlay = null)
         {
-            var game = findGame(id);
-            if (game == null || game.IsRunning || game.IsLaunching || game.IsInstalling || game.IsUninstalling)
-                return NavigatorLaunchAction.Unavailable;
-            return game.IsInstalled ? NavigatorLaunchAction.Play : NavigatorLaunchAction.Install;
+            return LaunchActionFor(findGame(id), nativePlay);
         }
 
-        internal void Launch(Guid id, NavigatorLaunchAction offered)
+        private static NavigatorLaunchAction LaunchActionFor(Game game, ICommand nativePlay)
         {
-            // A change while the menu is open must not turn an Install click into Play or vice versa.
-            if (LaunchAction(id) != offered) return;
-            if (offered == NavigatorLaunchAction.Play) play(id);
-            else if (offered == NavigatorLaunchAction.Install) install(id);
+            if (game == null) return NavigatorLaunchAction.Unavailable;
+            if (!game.IsInstalled)
+                return GameBusyState.CanInstall(game) ? NavigatorLaunchAction.Install : NavigatorLaunchAction.Unavailable;
+            return GameBusyState.CanPlay(game, nativePlay != null) &&
+                (nativePlay == null || nativePlay.CanExecute(game))
+                ? NavigatorLaunchAction.Play : NavigatorLaunchAction.Unavailable;
+        }
+
+        internal void Launch(Guid id, NavigatorLaunchAction offered, ICommand nativePlay = null)
+        {
+            // Recheck the fresh target and the offered operation. The native UI command
+            // keeps Playnite's confirmation for cancelling existing monitoring.
+            var game = findGame(id);
+            if (LaunchActionFor(game, nativePlay) != offered) return;
+            if (offered == NavigatorLaunchAction.Play) {
+                if (nativePlay != null) nativePlay.Execute(game);
+                else play(id);
+            } else if (offered == NavigatorLaunchAction.Install) install(id);
         }
 
         internal void Edit(Guid id)

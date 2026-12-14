@@ -53,3 +53,21 @@ In portable Playnite 10.65, searched for the fixture prefix and opened the same 
 | 10,000 / 9,581 | 71.822 | 36.352 | 54.118, 36.352, 34.751 |
 
 At 2,500 the cold sample included 272.181 ms in the handler (264.109 ms residual) and 254.738 ms to WPF Opened. A single outlier does not locate a bottleneck or establish scaling. At 10,000 a diagnostic window recorded 43 checks, 40 skipped and 3 rebuilds (8.34 ms average over all checks). Two observed direction changes rebuilt in 46.27 and 40.87 ms with unchanged membership. Adding 7,500 fixture games in the same session produced a 28.02 ms refresh with membership and order both changed. That measurement excludes generating and writing the records.
+
+### Runtime follow-up
+
+On the original v0.3.5 candidate, the native Grid/Details round trip preserved selection and viewport; a favorite change logged one visual occurrence; editing a synthetic title and last-played date refreshed the correct row and moved it between activity buckets. Completion Status grouping survived restarting the portable instance. These observations precede the action-only correction.
+
+| Database / search results | Reference cold / warm median (ms) | Original candidate cold / warm median (ms) |
+|---|---:|---:|
+| 669 / 250 | 91.297 / 22.542 | pending |
+| 2,500 / 2,081 | 530.557 / 34.533 | 69.012 / 34.284 |
+| 10,000 / 9,581 | 59.134 / 35.634 (repeat, 1 cold + 7 warm) | pending |
+
+The original candidate at 2,500 included 1 cold + 8 warm openings; the reference included 1 + 3. The earlier 10,000 reference series above remains valid. The 2,500 cold outlier is retained and its cause remains unknown. In an isolated x64 .NET Framework retained-row probe, reference rows retained 152 bytes per occurrence versus 184 bytes for the candidate (seven samples at both 10,000 and 30,000 rows). This is not a whole-application memory measurement.
+
+### Running-game action parity
+
+Playnite 10.65 native GameMenu invokes independent ActivateAction for auxiliary actions; its MainViewModelBase.StartGame command owns the confirmation before canceling an already-running or launching game's monitoring and restarting gameplay. The SDK StartGame path directly calls PlayGame, which rejects running/launching games. Sources: [native menu](https://github.com/JosefNemec/Playnite/blob/10.65/source/Playnite.DesktopApp/Controls/Menus/GameMenu.cs), [native view model](https://github.com/JosefNemec/Playnite/blob/10.65/source/Playnite/ViewModels/MainViewModelBase.cs), [executor](https://github.com/JosefNemec/Playnite/blob/10.65/source/Playnite/GamesEditor.cs).
+
+Portable reproduction before correction: the native auxiliary action launched the synthetic marker process while the timer game displayed Running. Navigator offered the same action but its busy guard prevented execution. Native Grid Play offered the monitoring confirmation; No was selected. The correction uses a dedicated native StartGameCommand binding, preserves the stale auxiliary action-list checks, and retains busy guards for install/remove/uninstall. A missing native bridge retains idle SDK Play and blocks busy Play. Location, manual, shortcut and size commands keep their existing predicates and native CanExecute checks. Runtime validation of the corrected candidate is required before publication.

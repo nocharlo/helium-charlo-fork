@@ -293,7 +293,7 @@ namespace HeliumNavigator
             Guid target = Guid.Empty;
             var offered = NavigatorLaunchAction.Unavailable;
             bool setFavorite = false, setHidden = false;
-            launch.Click += (s, e) => Safe(() => gameActions.Launch(target, offered));
+            launch.Click += (s, e) => Safe(() => gameActions.Launch(target, offered, HostCommand("HeliumCharlo_StartGame")));
             edit.Click += (s, e) => Safe(() => EditGame(target));
             var nativeActions = new[] {
                 new { Item = shortcut, Name = "HeliumCharlo_CreateShortcut", Icon = "DesktopShortcutIcon", Available = (Func<Game, bool>)(_ => true) },
@@ -301,9 +301,9 @@ namespace HeliumNavigator
                 new { Item = manual, Name = "HeliumCharlo_OpenManual", Icon = "ManualIcon", Available = (Func<Game, bool>)CanOpenManual },
                 new { Item = installSize, Name = "HeliumCharlo_CalculateInstallSize", Icon = "InstallSizeIcon", Available = (Func<Game, bool>)CanOpenInstallDirectory },
                 new { Item = remove, Name = "HeliumCharlo_RemoveGame", Icon = "RemoveGameIcon",
-                    Available = (Func<Game, bool>)CanManageGame },
+                    Available = (Func<Game, bool>)GameBusyState.CanManage },
                 new { Item = uninstall, Name = "HeliumCharlo_UninstallGame", Icon = "HeliumCharlo_UninstallIcon",
-                    Available = (Func<Game, bool>)(g => g.IsInstalled && !g.IsCustomGame && CanManageGame(g)) }
+                    Available = (Func<Game, bool>)(g => g.IsInstalled && !g.IsCustomGame && GameBusyState.CanManage(g)) }
             };
             var managementItems = new[] { shortcut, folder, manual, installSize, links };
             foreach (var action in nativeActions)
@@ -332,7 +332,7 @@ namespace HeliumNavigator
                 menuRow = row;
                 target = row.Id;
                 using (NavigatorMenuTiming.Measure(timing, NavigatorMenuTiming.Phase.NativeActions))
-                    offered = gameActions.LaunchAction(target);
+                    offered = gameActions.LaunchAction(target, HostCommand("HeliumCharlo_StartGame"));
                 var gameId = target;
                 Game game;
                 using (NavigatorMenuTiming.Measure(timing, NavigatorMenuTiming.Phase.Metadata))
@@ -421,9 +421,6 @@ namespace HeliumNavigator
         }
 
         private ICommand HostCommand(string name) => (FindNamed(window, name) as Button)?.Command;
-
-        private static bool CanManageGame(Game game) =>
-            !game.IsRunning && !game.IsLaunching && !game.IsInstalling && !game.IsUninstalling;
 
         private bool CanOpenInstallDirectory(Game game) =>
             game.IsInstalled && !string.IsNullOrWhiteSpace(game.InstallDirectory) &&

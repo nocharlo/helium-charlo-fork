@@ -52,6 +52,8 @@
                                         Command="{MainViewModel SwitchGridViewCommand}" />
                                 <Button x:Name="HeliumCharlo_CloseGridDetails" Visibility="Collapsed"
                                         Command="{MainViewModel CloseGameSideBarCommand}" />
+                                <Button x:Name="HeliumCharlo_StartGame" Visibility="Collapsed"
+                                        Command="{MainViewModel StartGameCommand}" />
                                 <Button x:Name="HeliumCharlo_CreateShortcut" Visibility="Collapsed"
                                         Command="{MainViewModel CreateDesktopShortcutCommand}" />
                                 <Button x:Name="HeliumCharlo_OpenInstallLocation" Visibility="Collapsed"
