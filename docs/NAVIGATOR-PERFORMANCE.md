@@ -40,7 +40,7 @@ Compare sparse fixtures separately from libraries with extensive metadata, artwo
 - M6 (`a9a49d9`): the management separator uses explicit menu item membership. Composition remains in the control because the available timing samples do not justify an optimization or a separate owner for live menu state.
 - M7: .NET SDK 10.0.401 ran the .NET analyzers against the unchanged net462/C# 7.3 target using temporary CA1502 and CA1851 warning settings. CA1502 flagged Refresh (56), ConfigureGameActions (50), HandleNavigatorArrow (37) and NativeSelectionChanged (30). CA1851 emitted no findings in this probe. Normal builds retain the existing analyzer configuration.
 - Candidate version metadata follows the two manifests and DLL file version. The CLR assembly identity remains HeliumCharlo, version 0.3.4.0, as required by the consolidation scope.
-- Runtime follow-up: with desktop control available, use the existing 10,000-game fixture to run the paired comparison and candidate smoke checks. Then remove the synthetic records through the fixture's Playnite command and restore the previous portable build and fixture script using their backups.
+- The later runtime campaign and final package checks are recorded below.
 
 ### M1 reference measurements
 
@@ -70,4 +70,37 @@ The original candidate at 2,500 included 1 cold + 8 warm openings; the reference
 
 Playnite 10.65 native GameMenu invokes independent ActivateAction for auxiliary actions; its MainViewModelBase.StartGame command owns the confirmation before canceling an already-running or launching game's monitoring and restarting gameplay. The SDK StartGame path directly calls PlayGame, which rejects running/launching games. Sources: [native menu](https://github.com/JosefNemec/Playnite/blob/10.65/source/Playnite.DesktopApp/Controls/Menus/GameMenu.cs), [native view model](https://github.com/JosefNemec/Playnite/blob/10.65/source/Playnite/ViewModels/MainViewModelBase.cs), [executor](https://github.com/JosefNemec/Playnite/blob/10.65/source/Playnite/GamesEditor.cs).
 
-Portable reproduction before correction: the native auxiliary action launched the synthetic marker process while the timer game displayed Running. Navigator offered the same action but its busy guard prevented execution. Native Grid Play offered the monitoring confirmation; No was selected. The correction uses a dedicated native StartGameCommand binding, preserves the stale auxiliary action-list checks, and retains busy guards for install/remove/uninstall. A missing native bridge retains idle SDK Play and blocks busy Play. Location, manual, shortcut and size commands keep their existing predicates and native CanExecute checks. Runtime validation of the corrected candidate is required before publication.
+Portable reproduction before correction: the native auxiliary action launched the synthetic marker process while the timer game displayed Running. Navigator offered the same action but its busy guard prevented execution. Native Grid Play offered the monitoring confirmation; No was selected. The correction uses a dedicated native StartGameCommand binding, preserves the stale auxiliary action-list checks, and retains busy guards for install/remove/uninstall. A missing native bridge retains idle SDK Play and blocks busy Play. Location, manual, shortcut and size commands keep their existing predicates and native CanExecute checks. The corrected candidate was subsequently exercised at the final validation checkpoint below.
+
+## Final v0.3.5 validation
+
+The packaged source is `6eacc8cd5adb3c1b80f267f124a6dcc99f338a6a`. The tested Navigator DLL SHA-256 is `3FD4E92CA30EA9DC7E35369C510886711BBC134826A2628AEB433EDB152A681D`. The preserved Release build completed with zero errors and warnings. Six C# suites (709 counted checks plus the settings persistence suite) and both Python suites (29 checks) passed. Package verification checked 65 XAML/XML documents, version pairing and stable IDs. Both packaged artifacts passed the private-path scanner.
+
+| Scenario | Evidence |
+|---|---|
+| Running-game actions | Portable Playnite 10.65 verified the native and Navigator auxiliary action via a synthetic process marker. Navigator Play showed the native monitoring confirmation and started a second synthetic process when confirmed. |
+| Grouping persistence and preferences | Completion Status grouping survived a restart. Save applied a test setting and Cancel left the saved value intact. These portable observations precede the action-only correction. |
+| Grid and incremental updates | Previous portable results confirmed a Grid/Details round trip with selection and viewport preserved, one visual occurrence updated for a favorite change, and a date edit moved the correct game between Recent Activity buckets. |
+| Recent Activity clock rollover | Automated boundary cases passed. A live unattended rollover was not observed. |
+| v0.3.4 upgrade | The portable upgrade reused existing Navigator settings. A complete legacy-settings matrix was not exercised in the UI. |
+| Third-party game actions | Automated coverage checked provider dispatch and target identity. A live third-party provider action was not executed. |
+
+The architecture comparison uses tracked physical lines, including comments and blanks, under `source/HeliumNavigator`. From `4072809` to the packaged commit, 26 C# files stayed at 26, C# grew from 5,161 to 5,175 lines, `Navigator.cs` grew from 1,572 to 1,580, and `Navigator.xaml` fell from 464 to 429. The consolidation changed ownership and removed duplicate controls and paths. The figures show no net C# line reduction.
+
+### Final menu timings
+
+Portable Playnite 10.65 used sparse synthetic records, a flat Navigator list, and name sorting. Each first opening after restart is cold. Warm columns give median / nearest-rank P95 / sample standard deviation, in milliseconds from the routed handler to the next rendering callback.
+
+| Database / search results | Reference cold | Reference warm (n) | Candidate cold | Candidate warm (n) |
+|---|---:|---:|---:|---:|
+| 669 / 250 | 76.922 | 26.367 / 45.137 / 9.08 (45) | 204.620 | 24.277 / 40.332 / 3.96 (19) |
+| 2,500 / 2,081 | 530.557 | 34.533 / 36.448 / 1.17 (3) | 69.012 | 34.284 / 46.507 / 7.76 (8) |
+| 10,000 / 9,581 | 59.134 | 35.634 / 44.168 / 3.39 (7) | 80.244 | 35.584 / 53.005 / 8.63 (20) |
+
+The 46 reference openings belong to the 250-result workload. The 10,000 reference comes from the prior 1+7 run. Two additional reference openings after resizing the library in the same process measured 36.986 and 23.941 ms warm. The 2,500 candidate used c9253c4, before the action-only correction. The other candidate series used the packaged DLL.
+
+The earlier 250-result warm gap did not recur. Mixed input methods and a different Grid layout at the end of the manual reference run limit attribution. The final 250-result cold sample spent 147.915 ms waiting for WPF Opened and 49.329 ms in the handler, including 40.413 ms of residual work. This and the 530.557 ms cold reference are isolated observations. At 10,000 the candidate median was similar and the upper tail was wider, with a maximum of 66.086 ms. These series do not establish a reproducible cold or tail regression. Reliable temperature and frequency telemetry were unavailable.
+
+Final 10,000 candidate warm samples in collection order (ms) are 33.481, 34.525, 37.237, 35.656, 66.086, 38.340, 52.794, 35.913, 35.088, 34.956, 53.005, 36.031, 33.506, 33.735, 34.128, 35.695, 35.512, 35.881, 31.856 and 34.456.
+
+The fixture removed 9,581 synthetic records through Playnite and reported the original total of 419. The original v0.3.4 theme, Navigator DLL, settings and fixture script were restored from backup and verified. The active portable DLL no longer contains the menu-timing probe.

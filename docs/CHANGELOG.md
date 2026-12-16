@@ -9,6 +9,10 @@ A history of changes to Helium (charlo fork), from the original Navigator protot
 - Recent Activity groups update as games cross the seven-day boundary or the local calendar moves into another month or year.
 - Simplified Navigator grouping, settings rollback, refresh and native theme integration. Existing setting values, layout and game actions are preserved.
 
+### Validation
+
+- The six C# suites and both Python suites passed for the final candidate. The Release packages passed integrity and OPSEC checks. Portable Playnite 10.65 confirmed auxiliary actions during gameplay and the native confirmation before starting a second instance. See [the performance and runtime record](NAVIGATOR-PERFORMANCE.md#final-v035-validation) for the measurements and remaining coverage.
+
 ## v0.3.4 — Navigator Refinements
 
 - **Completion Status Indicators** add an optional color accent beside a game. Enable individual statuses in **Appearance → Customize indicators…** and choose from eight named colors or pick a custom color. Blue is the initial and reset color. Resetting colors preserves status visibility choices. The editor is available only while the feature is enabled. [#13](https://github.com/nocharlo/helium-charlo-fork/issues/13)
