@@ -113,31 +113,13 @@ Development includes automated tests, regression checks, release validation, and
 
 Technical documentation and development guidelines are available in [docs](docs/README.md) and [AGENTS.md](AGENTS.md).
 
-### A Note on AI-Assisted Development
-
-I don't have a traditional programming background. I started this project using Codex to help me write and modify code.
-
-I handle the design, requirements, feature decisions, debugging, testing, and quality control, while much of the code has been written with AI assistance.
-
-That doesn't mean development has been straightforward. Getting things to work reliably has involved a lot of iteration, troubleshooting, and correcting mistakes, including those introduced by AI-generated code. Some features have required multiple attempts, substantial rework, or changes in approach before reaching a stable implementation. AI assistance has made this project possible for me in my limited spare time, but it certainly hasn't eliminated the work involved.
-
-I'm also using Helium as an opportunity to learn C# and better understand Playnite's architecture. I want to become increasingly capable of reading, evaluating, and reviewing the code independently, rather than relying entirely on the same tools that helped generate it. There's still a lot I don't know, and learning how the existing code works is a part of the process.
-
-I think it's important to be upfront about all of this. AI-generated code can introduce problems that aren't immediately obvious, and I'm aware of the technical limitations and broader environmental and social concerns surrounding these tools.
-
-I've been improving the project's testing and validation practices as it grows, but I don't consider that a replacement for experienced developers reviewing the code.
-
-So, if you know Playnite or C# and spot something questionable, feel free to open an issue or suggest a better implementation. I'm always open to feedback and learning from people with more experience.
-
-
 ## Roadmap
 
-Development is currently focused on stabilizing and improving the Navigator before moving on to larger changes to the Helium theme.
-
-- **v0.3.5 — Architecture & Performance:** Consolidate closely coupled code, investigate performance bottlenecks, and improve reliability in larger libraries.
-- **v0.4.0 — Adaptive Navigator (Exploratory):** Investigate making Navigator less dependent on Helium and potentially compatible with other Desktop themes.
-- **v0.5.x — Theme Redesign (Proposed):** Revisit Full Details, Grid, Hybrid layouts, and explore a customizable genre and tag icon system.
-- **Longer-term — Helium Home:** Explore a more complete library homepage with features such as Continue Playing and customizable game shelves.
+- **v0.3.5 — Architecture Consolidation (In Development):** Internal code consolidation, maintainability improvements, performance investigation, and regression testing.
+- **v0.3.6 — Library Essentials (Planned):** Multi-selection and bulk actions, pinned games, library icons, Navigator width lock, optional Grid zoom slider, customizable cover hover controls, and independent single-click and double-click settings for the Navigator and Grid.
+- **v0.4.0 — Adaptive Navigator (Exploratory):** Reduce the Navigator's dependency on Helium and investigate compatibility with other Playnite Desktop themes.
+- **v0.5.x — Theme Redesign (Proposed):** Revisit Full Details, Grid, and Hybrid layouts, and explore customizable genre and tag icons.
+- **Longer-term:** Helium Home, customizable game shelves, static and dynamic Collections, and controller-based navigation throughout the Desktop interface.
 
 These plans are subject to change as technical limitations and development priorities become clearer.
 
