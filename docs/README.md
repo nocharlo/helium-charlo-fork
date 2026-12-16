@@ -2,12 +2,13 @@
 
 For installation, current features and known limitations, start with the [project README](../README.md).
 
-## Current release — v0.3.4
+## Current release — v0.3.5
 
-- [Release and downloads](https://github.com/nocharlo/helium-charlo-fork/releases/tag/v0.3.4)
+- [Release and downloads](https://github.com/nocharlo/helium-charlo-fork/releases/tag/v0.3.5)
 - [Changelog](CHANGELOG.md)
 - [Navigator UX conventions](NAVIGATOR-UX.md)
 - [Development guidelines](../AGENTS.md)
+- [Navigator architecture checkpoints, performance and release validation](NAVIGATOR-PERFORMANCE.md)
 
 ## Source and testing
 
@@ -24,7 +25,7 @@ pwsh -NoProfile -File .\scripts\Helium-TestHarness.ps1 -Action Build -OutputRoot
 
 Use a separate portable Playnite installation for interactive tests. A successful build or automated test run does not establish runtime compatibility with every library and extension configuration.
 
-The extension's internal namespace and source directory are now `HeliumNavigator`. Its shipped `HeliumCharlo.dll`, plugin ID, theme bindings and settings location remain unchanged for compatibility.
+The extension's internal namespace and source directory are `HeliumNavigator`. Its shipped `HeliumCharlo.dll`, plugin ID, theme bindings and settings location remain unchanged for compatibility.
 
 ## Versioned records
 

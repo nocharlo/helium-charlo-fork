@@ -1,6 +1,6 @@
 # Navigator context menu diagnostics
 
-The baseline for the v0.3.5 consolidation is `8488b4ef1015aeec2c1e444aa4e884d7a092dc8e`. It includes the rewritten main history and the two subsequent README commits. M1 adds an opt-in probe. Menu entries, action dispatch and navigation still follow the existing paths.
+The pre-instrumentation baseline for v0.3.5 is `8488b4ef1015aeec2c1e444aa4e884d7a092dc8e`. Commit `4072809` adds the opt-in menu timing probe used for the reference measurements. The probe is inactive during normal use.
 
 ## Reproduce a menu run
 
@@ -54,15 +54,15 @@ In portable Playnite 10.65, searched for the fixture prefix and opened the same 
 
 At 2,500 the cold sample included 272.181 ms in the handler (264.109 ms residual) and 254.738 ms to WPF Opened. A single outlier does not locate a bottleneck or establish scaling. At 10,000 a diagnostic window recorded 43 checks, 40 skipped and 3 rebuilds (8.34 ms average over all checks). Two observed direction changes rebuilt in 46.27 and 40.87 ms with unchanged membership. Adding 7,500 fixture games in the same session produced a 28.02 ms refresh with membership and order both changed. That measurement excludes generating and writing the records.
 
-### Runtime follow-up
+### Early candidate measurements
 
 On the original v0.3.5 candidate, the native Grid/Details round trip preserved selection and viewport; a favorite change logged one visual occurrence; editing a synthetic title and last-played date refreshed the correct row and moved it between activity buckets. Completion Status grouping survived restarting the portable instance. These observations precede the action-only correction.
 
 | Database / search results | Reference cold / warm median (ms) | Original candidate cold / warm median (ms) |
 |---|---:|---:|
-| 669 / 250 | 91.297 / 22.542 | pending |
+| 669 / 250 | 91.297 / 22.542 | Not measured in this run |
 | 2,500 / 2,081 | 530.557 / 34.533 | 69.012 / 34.284 |
-| 10,000 / 9,581 | 59.134 / 35.634 (repeat, 1 cold + 7 warm) | pending |
+| 10,000 / 9,581 | 59.134 / 35.634 (repeat, 1 cold + 7 warm) | Not measured in this run |
 
 The original candidate at 2,500 included 1 cold + 8 warm openings; the reference included 1 + 3. The earlier 10,000 reference series above remains valid. The 2,500 cold outlier is retained and its cause remains unknown. In an isolated x64 .NET Framework retained-row probe, reference rows retained 152 bytes per occurrence versus 184 bytes for the candidate (seven samples at both 10,000 and 30,000 rows). This is not a whole-application memory measurement.
 
@@ -85,7 +85,7 @@ The packaged source is `6eacc8cd5adb3c1b80f267f124a6dcc99f338a6a`. The tested Na
 | v0.3.4 upgrade | The portable upgrade reused existing Navigator settings. A complete legacy-settings matrix was not exercised in the UI. |
 | Third-party game actions | Automated coverage checked provider dispatch and target identity. A live third-party provider action was not executed. |
 
-The architecture comparison uses tracked physical lines, including comments and blanks, under `source/HeliumNavigator`. From `4072809` to the packaged commit, 26 C# files stayed at 26, C# grew from 5,161 to 5,175 lines, `Navigator.cs` grew from 1,572 to 1,580, and `Navigator.xaml` fell from 464 to 429. The consolidation changed ownership and removed duplicate controls and paths. The figures show no net C# line reduction.
+The line counts include comments and blank lines under `source/HeliumNavigator`. From `4072809` to the packaged commit, the C# file count stayed at 26, C# grew from 5,161 to 5,175 lines, `Navigator.cs` grew from 1,572 to 1,580, and `Navigator.xaml` fell from 464 to 429. The consolidation changed ownership and removed duplicate controls and paths. The figures show no net C# line reduction.
 
 ### Final menu timings
 

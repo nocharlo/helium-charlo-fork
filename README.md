@@ -10,9 +10,9 @@ Its main addition is **Helium Navigator**, a customizable sidebar for browsing, 
 
 The idea is to bring some of Steam's library navigation into Playnite without replacing the library system underneath it.
 
-**Latest release: v0.3.4 — Navigator Refinements**
+**Latest release: v0.3.5 — Architecture Consolidation**
 
-[Download](https://github.com/nocharlo/helium-charlo-fork/releases/tag/v0.3.4) · [Changelog](docs/CHANGELOG.md) · [Documentation](docs/README.md) · [Report an Issue](https://github.com/nocharlo/helium-charlo-fork/issues)
+[Download](https://github.com/nocharlo/helium-charlo-fork/releases/tag/v0.3.5) · [Changelog](docs/CHANGELOG.md) · [Documentation](docs/README.md) · [Report an Issue](https://github.com/nocharlo/helium-charlo-fork/issues)
 
 ---
 
@@ -38,10 +38,10 @@ I'm sharing it because I figured I probably wasn't the only person who wanted so
 
 Download both packages from the latest release.
 
-- [Helium Theme (.pthm)](https://github.com/nocharlo/helium-charlo-fork/releases/download/v0.3.4/Helium-charlo-fork-v0.3.4.pthm)
-- [Helium Navigator (.pext)](https://github.com/nocharlo/helium-charlo-fork/releases/download/v0.3.4/Helium-Navigator-v0.3.4.pext)
+- [Helium Theme (.pthm)](https://github.com/nocharlo/helium-charlo-fork/releases/download/v0.3.5/Helium-charlo-fork-v0.3.5.pthm)
+- [Helium Navigator (.pext)](https://github.com/nocharlo/helium-charlo-fork/releases/download/v0.3.5/Helium-Navigator-v0.3.5.pext)
 
-Open both packages with Playnite, confirm the installation, and restart the application. Then select **Helium (charlo fork) v0.3.4** under **Settings → Appearance → Desktop**.
+Open both packages with Playnite, confirm the installation, and restart the application. Then select **Helium (charlo fork) v0.3.5** under **Settings → Appearance → Desktop**.
 
 The theme and Navigator extension must be on matching versions. The Navigator currently depends on the theme for its integrated layout.
 
@@ -107,7 +107,7 @@ The project consists of two components:
 
 The current codebase targets **.NET Framework 4.6.2** and **PlayniteSDK 6.19.0**.
 
-v0.3.4 uses the per-game action API introduced in Playnite 10.65. If you use an older Playnite version, see the requirements for [v0.3.3](https://github.com/nocharlo/helium-charlo-fork/releases/tag/v0.3.3).
+The Navigator uses the per-game action API introduced in Playnite 10.65. If you use an older Playnite version, see the requirements for [v0.3.3](https://github.com/nocharlo/helium-charlo-fork/releases/tag/v0.3.3).
 
 Development includes automated tests, regression checks, release validation, and testing in an isolated portable Playnite installation.
 
@@ -115,8 +115,8 @@ Technical documentation and development guidelines are available in [docs](docs/
 
 ## Roadmap
 
-- **v0.3.5 — Architecture Consolidation (In Development):** Internal code consolidation, maintainability improvements, performance investigation, and regression testing.
-- **v0.3.6 — Library Essentials (Planned):** Multi-selection and bulk actions, pinned games, library icons, Navigator width lock, optional Grid zoom slider, customizable cover hover controls, and independent single-click and double-click settings for the Navigator and Grid.
+- **v0.3.5 — Architecture Consolidation (Released):** Simplified Navigator grouping, refresh logic, and theme integration. Play and auxiliary actions follow Playnite's native behavior during gameplay.
+- **v0.3.6 — Library Essentials (Next):** Multi-selection and bulk actions, pinned games, library icons, Navigator width lock, optional Grid zoom slider, customizable cover hover controls, and independent single-click and double-click settings for the Navigator and Grid.
 - **v0.4.0 — Adaptive Navigator (Exploratory):** Reduce the Navigator's dependency on Helium and investigate compatibility with other Playnite Desktop themes.
 - **v0.5.x — Theme Redesign (Proposed):** Revisit Full Details, Grid, and Hybrid layouts, and explore customizable genre and tag icons.
 - **Longer-term:** Helium Home, customizable game shelves, static and dynamic Collections, and controller-based navigation throughout the Desktop interface.
@@ -128,7 +128,7 @@ These plans are subject to change as technical limitations and development prior
 - The Grid Details Panel may briefly appear blank while Playnite rebuilds its view.
 - Some mouse interactions and smaller window configurations still need broader testing.
 - Compatibility with every extension and library setup hasn't been established.
-- Performance testing has included synthetic libraries with up to 2,500 games, but larger real libraries with artwork and store integrations need further testing.
+- Menu timings cover synthetic libraries of up to 10,000 games. Libraries with more artwork, metadata, or third-party integrations may behave differently.
 
 I primarily develop and test on my own setup, so feedback from other configurations is particularly useful.
 
@@ -155,7 +155,3 @@ Helium (charlo fork) is an unofficial community project and is not affiliated wi
 ## Support the Project
 
 If you'd like to support the development of Helium, you can [buy me a coffee on Ko-fi](https://ko-fi.com/notcharlo).
-
----
-
-*Made by someone who enjoys organizing their games as much as playing them.*

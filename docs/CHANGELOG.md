@@ -2,10 +2,9 @@
 
 A history of changes to Helium (charlo fork), from the original Navigator prototype to the current release.
 
-## v0.3.5 — Navigator Consolidation (unreleased)
+## v0.3.5 — Architecture Consolidation
 
-- Context menu auxiliary actions use Playnite’s native independent action executor during game execution. Play uses the native command, including the monitoring confirmation when a game is already running. Install, Remove and Uninstall retain busy-state safety checks.
-
+- Auxiliary actions in the Navigator context menu work while the game is running ([#13](https://github.com/nocharlo/helium-charlo-fork/issues/13#issuecomment-7195743163)). Play uses Playnite's native monitoring confirmation. Install, Remove and Uninstall keep their busy-state checks.
 - Recent Activity groups update as games cross the seven-day boundary or the local calendar moves into another month or year.
 - Simplified Navigator grouping, settings rollback, refresh and native theme integration. Existing setting values, layout and game actions are preserved.
 
